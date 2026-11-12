@@ -51,7 +51,8 @@ a {
   align-items: center;
   justify-content: space-between;
 
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 20;
 
   background: rgba(6, 15, 20, 0.98);
@@ -62,6 +63,8 @@ a {
   display: flex;
   align-items: center;
   gap: 13px;
+  color: var(--text);
+  text-decoration: none;
 }
 
 .brand-mark {
@@ -111,7 +114,8 @@ a {
   transition: 0.2s ease;
 }
 
-.nav-links a:hover {
+.nav-links a:hover,
+.nav-links a.active {
   color: var(--green-light);
 }
 
@@ -150,7 +154,7 @@ a {
       rgba(3, 10, 14, 0.72) 44%,
       rgba(3, 10, 14, 0.24) 100%
     ),
-    url("./assets/kilimanjaro-hero.png");
+    var(--hero-image, url("./assets/kilimanjaro-hero.png"));
 
   background-size: cover;
   background-position: center;
@@ -307,8 +311,7 @@ a {
 
 /* SHARED SECTION */
 
-.conditions,
-.explore {
+.conditions {
   padding: 65px 7%;
 }
 
@@ -322,9 +325,6 @@ a {
     var(--background);
 }
 
-.explore {
-  background: var(--background-light);
-}
 
 .section-title {
   margin-bottom: 28px;
@@ -430,84 +430,6 @@ a {
 
 .status-card.trail h3 {
   color: var(--green-light);
-}
-
-
-/* EXPLORE */
-
-.explore-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-
-  gap: 16px;
-}
-
-.explore-card {
-  min-height: 230px;
-
-  padding: 26px;
-
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-
-  position: relative;
-
-  background:
-    linear-gradient(
-      145deg,
-      rgba(132, 150, 74, 0.08),
-      transparent 45%
-    ),
-    var(--panel);
-
-  border: 1px solid var(--border);
-  border-radius: 6px;
-
-  cursor: pointer;
-
-  transition: 0.25s ease;
-}
-
-.explore-card:hover {
-  transform: translateY(-5px);
-
-  border-color: rgba(158, 175, 92, 0.4);
-}
-
-.card-number {
-  color: var(--green-light);
-
-  font-size: 11px;
-  letter-spacing: 2px;
-}
-
-.explore-card h3 {
-  margin: 0 0 10px;
-
-  font-family: Georgia, serif;
-  font-size: 28px;
-  font-weight: 500;
-}
-
-.explore-card p {
-  margin: 0;
-
-  color: var(--muted);
-
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.card-arrow {
-  position: absolute;
-
-  right: 22px;
-  bottom: 20px;
-
-  color: var(--green-light);
-
-  font-size: 20px;
 }
 
 
@@ -628,8 +550,24 @@ footer strong {
 /* RESPONSIVE */
 
 @media (max-width: 900px) {
+  .navbar {
+    height: auto;
+    min-height: 76px;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding-top: 16px;
+  }
+
   .nav-links {
-    display: none;
+    order: 3;
+    width: 100%;
+    gap: 24px;
+    overflow-x: auto;
+    padding-bottom: 16px;
+  }
+
+  .nav-links a {
+    flex-shrink: 0;
   }
 
   .hero {
@@ -640,15 +578,14 @@ footer strong {
     display: none;
   }
 
-  .condition-grid,
-  .explore-grid {
+  .condition-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 600px) {
   .navbar {
-    padding: 0 20px;
+    padding: 16px 20px 0;
   }
 
   .brand-text {
@@ -659,13 +596,11 @@ footer strong {
     font-size: 46px;
   }
 
-  .conditions,
-  .explore {
+  .conditions {
     padding: 45px 20px;
   }
 
-  .condition-grid,
-  .explore-grid {
+  .condition-grid {
     grid-template-columns: 1fr;
   }
 
@@ -719,8 +654,7 @@ a {
 .login-button,
 .primary-button,
 .secondary-button,
-.status-card,
-.explore-card {
+.status-card {
   text-decoration: none;
 }
 
@@ -731,8 +665,7 @@ a {
   font-size: 1rem;
 }
 
-.status-card,
-.explore-card {
+.status-card {
   color: inherit;
 }
 
@@ -786,4 +719,241 @@ a:focus-visible {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 16px;
+}
+
+.trails-page h2,
+.trail-card h3 {
+  font-family: Georgia, serif;
+  font-weight: 500;
+}
+
+.trail-hero {
+  --hero-image: url("./assets/kilimanjaro-hero-trail.png");
+  min-height: 380px;
+}
+
+.trail-hero h1 {
+  font-size: clamp(40px, 5vw, 60px);
+}
+
+.trail-content {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 32px 7%;
+}
+
+.trail-grid,
+.trail-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.trail-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.trail-card {
+  padding: 24px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.trail-card {
+  overflow-wrap: anywhere;
+}
+
+.trail-card h3 {
+  margin: 20px 0 12px;
+  font-size: 28px;
+}
+
+.trail-card p {
+  color: var(--muted);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.trail-status {
+  padding: 5px 8px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
+
+.trail-status.open {
+  color: var(--green-light);
+}
+
+.trail-status.restricted {
+  color: var(--warning);
+}
+
+.trail-status.closed,
+.trails-page .form-error {
+  color: var(--danger);
+}
+
+.trail-details {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 0;
+}
+
+.trail-details dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.trail-details dd {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+
+.trail-form-fields {
+  display: grid;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+
+.trail-form-fields label {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.trail-form-fields input,
+.trail-form-fields select,
+.trail-form-fields textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  color-scheme: dark;
+}
+
+.trail-form-fields textarea {
+  resize: vertical;
+}
+
+.trail-form-fields button {
+  justify-self: start;
+}
+
+.trails-page :is(input, select, textarea, button):focus-visible {
+  outline: 3px solid var(--green-light);
+  outline-offset: 3px;
+}
+
+.trails-page :disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.trails-page .form-success {
+  color: var(--green-light);
+}
+
+@media (max-width: 1000px) {
+  .trail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .trail-grid,
+  .trail-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.page-content {
+  display: flow-root;
+  overflow-x: clip;
+  min-height: calc(100vh - 76px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+.trail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.trail-actions .secondary-button {
+  margin-top: 0;
+}
+
+.trail-actions .delete-button {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+
+.trail-list-header,
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.modal {
+  width: min(640px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.modal::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.modal-header {
+  margin-bottom: 24px;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-weight: 500;
+}
+
+.modal-close {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 28px;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  background: var(--panel-hover);
+  color: var(--text);
+}
+
+.modal button:focus-visible {
+  outline: 3px solid var(--green-light);
+  outline-offset: 3px;
 }

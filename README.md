@@ -130,3 +130,37 @@ Ranger stations are stored as `Facility` records with:
 
 ```text
 type = ranger_station
+```
+
+## How to Run the Project
+
+1. Install Node.js (which includes npm) if you do not already have it.
+2. Open the project folder in VS Code, then open a terminal in the folder containing this README.
+3. Install the dependencies (only needed the first time, or when dependencies change):
+
+   ```sh
+   npm install
+   npm run install:all
+   ```
+
+4. If `server/.env` does not already exist, copy `server/.env.example` and name the copy `.env` inside the `server` folder. You can leave `MONGO_URI` empty to preview the app; database features need a valid MongoDB connection string. I'll throw my env file in the sahre drive if you just wanna copy and paste that over.
+5. Open **two terminals** in VS Code. Start both in the project folder containing this README.
+
+   In **Terminal 1**, start the frontend:
+
+   ```sh
+   cd client
+   npm run dev
+   ```
+
+   In **Terminal 2**, start the backend:
+
+   ```sh
+   cd server
+   npm run dev
+   ```
+
+6. Open **http://localhost:5173** in your browser. The backend runs at **http://localhost:5001**. If Vite shows a different port in the terminal, use that address instead.
+7. Keep both terminals open while using the app. Press **Ctrl+C** in each terminal to stop it.
+
+For future runs, repeat steps 5–7.

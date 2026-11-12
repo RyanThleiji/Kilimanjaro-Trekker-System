@@ -7,27 +7,6 @@ export default function Dashboard() {
   const { weather, error, loading } = useSummitWeather();
   return (
     <div>
-      <header className="navbar">
-        <div className="brand">
-          <div className="brand-mark">KTS</div>
-
-          <div className="brand-text">
-            <strong>Kilimanjaro</strong>
-            <span>Trekker System</span>
-          </div>
-        </div>
-
-        <nav className="nav-links">
-          <Link to="/trails">Trails</Link>
-          <Link to="/weather">Weather</Link>
-          <Link to="/events">Events</Link>
-          <Link to="/facilities">Facilities</Link>
-          <Link to="/camera">Camera</Link>
-        </nav>
-
-        <Link className="login-button" to="/login">Login</Link>
-      </header>
-
       <main>
         <section className="hero">
           <div className="hero-shade"></div>
@@ -127,45 +106,6 @@ export default function Dashboard() {
           <WeatherSource />
         </section>
 
-        <section className="explore" id="trails">
-          <div className="section-title">
-            <div>
-              <span className="section-eyebrow">PLAN YOUR TREK</span>
-              <h2>Explore Kilimanjaro</h2>
-            </div>
-          </div>
-
-          <div className="explore-grid">
-            <ExploreCard
-              number="01"
-              title="Trails"
-              to="/trails"
-              description="View routes, difficulty levels and current trail conditions."
-            />
-
-            <ExploreCard
-              number="02"
-              title="Weather"
-              to="/weather"
-              description="Check current conditions and weather warnings."
-            />
-
-            <ExploreCard
-              number="03"
-              title="Events"
-              to="/events"
-              description="View park events, announcements and emergency alerts."
-            />
-
-            <ExploreCard
-              number="04"
-              title="Facilities"
-              to="/facilities"
-              description="Find ranger stations, camps and park facilities."
-            />
-          </div>
-        </section>
-
         <section className="camera-section" id="camera">
           <div className="camera-content">
             <span className="section-eyebrow">LIVE VIEW</span>
@@ -211,21 +151,6 @@ function StatusCard({ label, value, status, detail, icon, type, to }) {
       <h3>{value}</h3>
       <p>{status}</p>
       <small>{detail}</small>
-    </Link>
-  );
-}
-
-function ExploreCard({ number, title, description, to }) {
-  return (
-    <Link className="explore-card" to={to}>
-      <span className="card-number">{number}</span>
-
-      <div>
-        <h3>{title}</h3>
-        <p>{description}</p>
-      </div>
-
-      <span className="card-arrow">→</span>
     </Link>
   );
 }
