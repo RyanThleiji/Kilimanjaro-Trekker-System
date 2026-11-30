@@ -50,4 +50,31 @@ export async function deleteTrail(id) {
   return data;
 }
 
+// ---------- Events ----------
+async function sendJson(method, path, body, fallbackMessage) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || fallbackMessage);
+  return data;
+}
+
+export async function getEvents(signal) {
+  const response = await fetch(`${API_BASE_URL}/events`, { signal });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.message
+      ? `Unable to load events. ${data.message}`
+      : 'Unable to load events. Please try again.');
+  }
+  return response.json();
+}
+
+export const createEvent = (event) => sendJson('POST', '/events', event, 'Unable to save the event. Please try again.');
+export const updateEvent = (id, event) => sendJson('PUT', `/events/${id}`, event, 'Unable to update the event.');
+export const deleteEvent = (id) => sendJson('DELETE', `/events/${id}`, undefined, 'Unable to delete the event.');
+
 export default API_BASE_URL;

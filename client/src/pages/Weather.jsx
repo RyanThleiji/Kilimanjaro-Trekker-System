@@ -1,12 +1,16 @@
 import BackToHome from '../components/BackToHome.jsx';
 import WeatherCard from '../components/WeatherCard.jsx';
+import ForecastSection from '../components/ForecastSection.jsx';
 import WeatherSource from '../components/WeatherSource.jsx';
 import useSummitWeather, { useBaseWeather } from '../hooks/useSummitWeather.js';
+import { useBaseForecast, useSummitForecast } from '../hooks/useForecast.js';
 import { SUMMIT, BASE } from '../services/weather.js';
 
 export default function Weather() {
   const summit = useSummitWeather();
   const base = useBaseWeather();
+  const baseForecast = useBaseForecast();
+  const summitForecast = useSummitForecast();
 
   let comparison = '';
   if (summit.weather && base.weather) {
@@ -19,8 +23,8 @@ export default function Weather() {
   return (
     <main className="page-shell">
       <span className="section-eyebrow">KILIMANJARO NATIONAL PARK</span>
-      <h1>Current Weather</h1>
-      <p>Conditions at the summit and at the base of the mountain.</p>
+      <h1>Weather</h1>
+      <p>Current conditions at the base and summit, plus the past week and the week ahead.</p>
 
       <div className="wx-grid">
         <WeatherCard location={BASE} {...base} />
@@ -28,6 +32,13 @@ export default function Weather() {
       </div>
 
       {comparison && <p className="wx-compare">{comparison}</p>}
+
+      <ForecastSection
+        options={[
+          { location: BASE, ...baseForecast },
+          { location: SUMMIT, ...summitForecast },
+        ]}
+      />
 
       <WeatherSource />
       <BackToHome />

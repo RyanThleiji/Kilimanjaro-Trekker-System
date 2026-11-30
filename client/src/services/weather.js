@@ -1,9 +1,5 @@
-// Mount Kilimanjaro (Uhuru Peak). Elevation adjusts the model to the summit.
 export const KILIMANJARO = { latitude: -3.07583, longitude: 37.35333, elevation: 5895 };
-
-// The two places we show weather for. Edit the numbers here to change a location.
 export const SUMMIT = { key: 'summit', name: 'Summit', place: 'Uhuru Peak', ...KILIMANJARO };
-// Approximate coordinates of Marangu Gate (main park entrance). Update if the team picks a different gate.
 export const BASE = {
   key: 'base', name: 'Base', place: 'Marangu Gate',
   latitude: -3.2333, longitude: 37.5167, elevation: 1860,
@@ -71,3 +67,59 @@ export async function getWeather(place, signal) {
 
 export const getSummitWeather = (signal) => getWeather(SUMMIT, signal);
 export const getBaseWeather = (signal) => getWeather(BASE, signal);
+
+export const PAST_DAYS = 7;
+export const FUTURE_DAYS = 7;
+
+export async function getForecast(place, signal) {
+  const params = new URLSearchParams({
+    latitude: place.latitude,
+    longitude: place.longitude,
+    elevation: place.elevation,
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max',
+    temperature_unit: 'fahrenheit',
+    wind_speed_unit: 'mph',
+    precipitation_unit: 'inch',
+    timezone: 'Africa/Nairobi',
+    past_days: PAST_DAYS,
+    forecast_days: FUTURE_DAYS + 1,
+  });
+  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal });
+  if (!response.ok) throw new Error('Forecast request failed');
+  const { daily } = await response.json();
+  if (!daily || !Array.isArray(daily.time) || daily.time.length === 0) {
+    throw new Error('Forecast data is incomplete');
+  }
+
+  const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
+  const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+  const days = daily.time.map((date, i) => {
+    const high = daily.temperature_2m_max?.[i];
+    const low = daily.temperature_2m_min?.[i];
+    if (!Number.isFinite(high) || !Number.isFinite(low)) return null; // skip days with missing data
+    const day = new Date(`${date}T00:00:00Z`);
+    const code = daily.weather_code?.[i];
+    const chance = daily.precipitation_probability_max?.[i];
+    const rain = daily.precipitation_sum?.[i];
+    return {
+      date,
+      label: i === PAST_DAYS ? 'Today' : weekday.format(day),
+      dateLabel: shortDate.format(day),
+      isPast: i < PAST_DAYS,
+      isToday: i === PAST_DAYS,
+      icon: icons(code),
+      description: descriptions[code] || 'Unknown conditions',
+      high: Math.round(high),
+      low: Math.round(low),
+      rainChance: Number.isFinite(chance) ? Math.round(chance) : null, // not available for past days
+      rain: Number.isFinite(rain) ? rain : 0, // inches
+    };
+  }).filter(Boolean);
+
+  if (days.length === 0) throw new Error('Forecast data is incomplete');
+  return days;
+}
+
+export const getSummitForecast = (signal) => getForecast(SUMMIT, signal);
+export const getBaseForecast = (signal) => getForecast(BASE, signal);
