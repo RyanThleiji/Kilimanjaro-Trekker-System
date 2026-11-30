@@ -81,3 +81,16 @@ test('DELETE removes a trail and handles missing records and failures', async ()
   mock.method(Trail, 'findByIdAndDelete', async () => { throw new Error('Delete failed'); });
   assert.deepEqual(await request('DELETE', '/invalid'), { status: 400, body: { message: 'Delete failed' } });
 });
+
+test('PUT refreshes conditionUpdatedAt only when the condition text changed', async () => {
+  const seen = [];
+  mock.method(Trail, 'findByIdAndUpdate', async (id, fields) => {
+    seen.push(fields);
+    return { _id: id, ...fields };
+  });
+  await request('PUT', '/1', { name: 'Machame', condition: 'Muddy' });
+  await request('PUT', '/1', { name: 'Machame', condition: 'Dry', conditionChanged: true });
+  assert.equal(Object.hasOwn(seen[0], 'conditionUpdatedAt'), false);
+  assert.ok(seen[1].conditionUpdatedAt instanceof Date);
+  assert.equal(Object.hasOwn(seen[1], 'conditionChanged'), false);
+});

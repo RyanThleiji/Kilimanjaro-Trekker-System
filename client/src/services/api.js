@@ -11,7 +11,10 @@ export async function checkHealth() {
 export async function getTrails(signal) {
   const response = await fetch(`${API_BASE_URL}/trails`, { signal });
   if (!response.ok) {
-    throw new Error('Unable to load trails. Please try again.');
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.message
+      ? `Unable to load trails. ${data.message}`
+      : 'Unable to load trails. Please try again.');
   }
   return response.json();
 }

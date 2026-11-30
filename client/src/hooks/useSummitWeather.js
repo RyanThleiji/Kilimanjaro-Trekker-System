@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { getSummitWeather } from '../services/weather.js';
+import { getSummitWeather, getBaseWeather } from '../services/weather.js';
 
 // we can adjust how often we want the weather to update here.
 // not sure if different trailes are going to have different weather impacts but we can figure that out later
-export default function useSummitWeather() {
+// Shared logic: call `fetcher` now and every 15 minutes.
+function useWeather(fetcher) {
   const [weather, setWeather] = useState(null);
   const [error, setError] = useState('');
 
@@ -15,7 +16,7 @@ export default function useSummitWeather() {
       controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 15000);
       try {
-        const data = await getSummitWeather(controller.signal);
+        const data = await fetcher(controller.signal);
         if (active) {
           setWeather(data);
           setError('');
@@ -36,7 +37,16 @@ export default function useSummitWeather() {
       controller?.abort();
       clearInterval(interval);
     };
-  }, []);
+  }, [fetcher]);
 
   return { weather, error, loading: !weather && !error };
+}
+
+export function useBaseWeather() {
+  return useWeather(getBaseWeather);
+}
+
+// Default export stays the same so the Dashboard keeps working.
+export default function useSummitWeather() {
+  return useWeather(getSummitWeather);
 }

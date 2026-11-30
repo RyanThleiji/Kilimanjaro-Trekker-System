@@ -2,6 +2,15 @@ import { useEffect, useState } from 'react';
 import Modal from '../components/Modal.jsx';
 import { createTrail, getTrails, updateTrail, deleteTrail } from '../services/api.js';
 
+function formatUpdated(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Dar_es_Salaam', day: 'numeric', month: 'short',
+    hour: '2-digit', minute: '2-digit',
+  }).format(date) + ' EAT';
+}
+
 export default function Trails() {
   const [trails, setTrails] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -14,6 +23,8 @@ export default function Trails() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [reload, setReload] = useState(0);
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -23,9 +34,12 @@ export default function Trails() {
       try {
         const data = await getTrails(controller.signal);
         if (!controller.signal.aborted) setTrails(data);
-      } catch {
+      } catch (error) {
         if (!controller.signal.aborted) {
-          setLoadError('Unable to load trails. Check that the backend is running and try again.');
+          // TypeError means the browser could not reach the server at all.
+          setLoadError(error instanceof TypeError
+            ? 'Unable to load trails. Check that the backend is running and try again.'
+            : error.message);
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -43,9 +57,14 @@ export default function Trails() {
       name: fields.get('name').trim(),
       description: fields.get('description').trim(),
       difficulty: fields.get('difficulty').trim(),
+      duration: fields.get('duration').trim(),
+      startPoint: fields.get('startPoint').trim(),
+      infoUrl: fields.get('infoUrl').trim(),
       status: fields.get('status'),
       condition: fields.get('condition').trim(),
     };
+    // Lets the server refresh "condition updated" only when the condition text really changed.
+    if (editing && trail.condition !== (editing.condition || '')) trail.conditionChanged = true;
     trail.distance = fields.get('distance') === '' ? null : Number(fields.get('distance'));
     setSaving(true);
     setSaveError('');
@@ -92,6 +111,11 @@ export default function Trails() {
     }
   }
 
+  const visibleTrails = trails
+    .filter(trail => statusFilter === 'all' || trail.status === statusFilter)
+    .filter(trail => trail.name.toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
   return (
     <main className="trails-page">
       <section className="hero trail-hero">
@@ -119,10 +143,29 @@ export default function Trails() {
             </button>
           </div>
         )}
+        {!loading && !loadError && trails.length > 0 && (
+          <div className="trail-filters">
+            <label>
+              Search trails
+              <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="e.g. Machame" />
+            </label>
+            <label>
+              Show
+              <select name="statusFilter" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
+                <option value="all">All trails</option>
+                <option value="open">Open</option>
+                <option value="restricted">Restricted</option>
+                <option value="closed">Closed</option>
+              </select>
+            </label>
+            <span className="trail-count">Showing {visibleTrails.length} of {trails.length}</span>
+          </div>
+        )}
         {!loading && !loadError && (
           trails.length === 0 ? <p>No trails yet. Select Add Trail to create the first one.</p> : (
             <div className="trail-grid">
-              {trails.map(trail => (
+              {visibleTrails.length === 0 && <p>No trails match your search.</p>}
+              {visibleTrails.map(trail => (
                 <article className="trail-card" key={trail._id}>
                   <div className="status-card-header">
                     <span>Trail Route</span>
@@ -130,11 +173,27 @@ export default function Trails() {
                   </div>
                   <h3>{trail.name}</h3>
                   <p>{trail.description || 'No description provided.'}</p>
+                  {(trail.duration || trail.startPoint) && (
+                    <div className="trail-meta">
+                      {trail.duration && <span>⏱ {trail.duration}</span>}
+                      {trail.startPoint && <span>📍 Starts at {trail.startPoint}</span>}
+                    </div>
+                  )}
                   <dl className="trail-details">
                     <div><dt>Difficulty</dt><dd>{trail.difficulty || 'Not specified'}</dd></div>
                     <div><dt>Distance</dt><dd>{trail.distance == null ? 'Not specified' : `${trail.distance} km`}</dd></div>
-                    <div><dt>Condition</dt><dd>{trail.condition || 'No conditions reported'}</dd></div>
+                    <div><dt>Condition</dt><dd>
+                      {trail.condition || 'No conditions reported'}
+                      {trail.conditionUpdatedAt && (
+                        <small className="trail-updated">Updated {formatUpdated(trail.conditionUpdatedAt)}</small>
+                      )}
+                    </dd></div>
                   </dl>
+                  {/^https?:\/\//i.test(trail.infoUrl || '') && (
+                    <a className="trail-link" href={trail.infoUrl} target="_blank" rel="noopener noreferrer">
+                      Route information ↗
+                    </a>
+                  )}
                   <div className="trail-actions">
                     <button className="secondary-button" disabled={saving || deleting} onClick={() => editTrail(trail)}>Edit</button>
                     <button className="secondary-button delete-button" disabled={saving || deleting} onClick={() => handleDelete(trail)}>Delete</button>
@@ -176,6 +235,14 @@ export default function Trails() {
                 Distance (km)
                 <input name="distance" defaultValue={editing?.distance ?? ""} type="number" min="0" step="any" />
               </label>
+              <label>
+                Typical duration
+                <input name="duration" defaultValue={editing?.duration || ""} placeholder="e.g. 6-7 days" />
+              </label>
+              <label>
+                Starting point
+                <input name="startPoint" defaultValue={editing?.startPoint || ""} placeholder="e.g. Machame Gate" />
+              </label>
             </div>
             <label>
               Description
@@ -184,6 +251,10 @@ export default function Trails() {
             <label>
               Current condition
               <textarea name="condition" defaultValue={editing?.condition || ""} rows="2" />
+            </label>
+            <label>
+              Information link (optional)
+              <input name="infoUrl" defaultValue={editing?.infoUrl || ""} type="url" placeholder="https://…" />
             </label>
             <div className="trail-actions">
               <button className="primary-button" type="submit">

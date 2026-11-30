@@ -957,3 +957,260 @@ a:focus-visible {
   outline: 3px solid var(--green-light);
   outline-offset: 3px;
 }
+
+.camera-frame {
+  display: block;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin-top: 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.camera-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.camera-play {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(7, 17, 22, 0.85);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.camera-frame:hover .camera-play {
+  background: var(--panel-hover);
+}
+
+.wx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+  margin-top: 24px;
+}
+
+.wx-card {
+  --accent: var(--green-light);
+  padding: 24px;
+  background: linear-gradient(160deg, var(--panel-hover), var(--panel) 60%);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: 10px;
+}
+
+.wx-summit {
+  --accent: #8fc1d6;
+}
+
+.wx-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.wx-head h2 {
+  margin: 4px 0 0;
+  font-family: Georgia, serif;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.wx-eyebrow {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.wx-elevation {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.wx-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.wx-icon {
+  font-size: 54px;
+  line-height: 1;
+}
+
+.wx-temp {
+  font-family: Georgia, serif;
+  font-size: 48px;
+  line-height: 1;
+}
+
+.wx-desc {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.wx-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 0;
+}
+
+.wx-stats div {
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
+}
+
+.wx-stats dt {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.wx-stats dd {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.wx-time {
+  margin: 16px 0 0;
+  font-size: 12px;
+}
+
+.wx-empty {
+  margin: 32px 0 8px;
+}
+
+.wx-compare {
+  margin-top: 20px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--green-light);
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 0 8px 8px 0;
+  color: var(--text);
+}
+
+.trail-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  margin: 8px 0 24px;
+}
+
+.trail-filters label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.trail-filters input,
+.trail-filters select {
+  min-width: 200px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  color-scheme: dark;
+}
+
+.trail-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.trail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.trail-updated {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.trail-link {
+  display: inline-block;
+  margin-top: 16px;
+  color: var(--green-light);
+  font-size: 14px;
+}
+
+.trail-grid > p {
+  grid-column: 1 / -1;
+}
+
+.summit-body {
+  animation: summit-fade 0.5s ease-out;
+}
+
+@keyframes summit-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summit-body {
+    animation: none;
+  }
+}
+
+.summit-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.summit-tabs button {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.summit-tabs button.active {
+  border-color: var(--green-light);
+  color: var(--green-light);
+}
+
+.summit-tabs button:focus-visible {
+  outline: 2px solid var(--green-light);
+  outline-offset: 2px;
+}

@@ -1,10 +1,38 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import useSummitWeather from '../hooks/useSummitWeather.js';
+import useSummitWeather, { useBaseWeather } from '../hooks/useSummitWeather.js';
+import { SUMMIT, BASE } from '../services/weather.js';
 import WeatherSource from '../components/WeatherSource.jsx';
 
+// How long each location is shown before switching (milliseconds).
+const ROTATE_MS = 8000;
+
 export default function Dashboard() {
-  const { weather, error, loading } = useSummitWeather();
+  const summit = useSummitWeather();
+  const base = useBaseWeather();
+  // The first item is shown first, so the base is the default (then it rotates to the summit).
+  const places = [
+    { location: BASE, ...base },
+    { location: SUMMIT, ...summit },
+  ];
+
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [reducedMotion] = useState(
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+
+  // Switch between summit and base on a timer.
+  // Stops while the visitor hovers or focuses the card, and for people who prefer reduced motion.
+  // `index` is a dependency so the timer restarts after someone picks a location by hand.
+  useEffect(() => {
+    if (paused || reducedMotion) return;
+    const timer = setInterval(() => setIndex(i => (i + 1) % 2), ROTATE_MS);
+    return () => clearInterval(timer);
+  }, [paused, reducedMotion, index]);
+
+  const { location, weather, error, loading } = places[index];
+
   return (
     <div>
       <main>
@@ -30,20 +58,42 @@ export default function Dashboard() {
             </Link>
           </div>
 
-          <div className="summit-card">
+          <div
+            className="summit-card"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={() => setPaused(false)}
+          >
             <div className="summit-top">
-              <span>SUMMIT CONDITIONS</span>
+              <span>{location.name.toUpperCase()} CONDITIONS</span>
               <span className={`status-dot${weather ? "" : " unavailable"}`}></span>
             </div>
 
-            <div className="temperature">{weather?.temperature || "—"}</div>
-            <div className="weather-label" aria-live="polite">
-              {weather?.description || (loading ? "Loading weather…" : "Weather unavailable")}
+            <div className="summit-body" key={location.key}>
+              <div className="temperature">{weather?.temperature || "—"}</div>
+              <div className="weather-label">
+                {weather?.description || (loading ? "Loading weather…" : "Weather unavailable")}
+              </div>
+
+              <div className="weather-details">
+                <span>{weather ? `Wind ${weather.wind}` : "Wind —"}</span>
+                <span>{location.place} · {location.elevation.toLocaleString("en-US")} m</span>
+              </div>
             </div>
 
-            <div className="weather-details">
-              <span>{weather ? `Wind ${weather.wind}` : "Wind —"}</span>
-              <span>5,895 m</span>
+            <div className="summit-tabs" role="group" aria-label="Weather location">
+              {places.map((place, i) => (
+                <button
+                  key={place.location.key}
+                  type="button"
+                  className={i === index ? "active" : ""}
+                  aria-pressed={i === index}
+                  onClick={() => setIndex(i)}
+                >
+                  {place.location.name}
+                </button>
+              ))}
             </div>
 
             <Link to="/weather">View detailed weather →</Link>
@@ -53,11 +103,11 @@ export default function Dashboard() {
         <section className="conditions" id="weather">
           <div className="section-title">
             <div>
-              <span className="section-eyebrow">SUMMIT WEATHER & SAMPLE PARK DATA</span>
+              <span className="section-eyebrow">WEATHER & SAMPLE PARK DATA</span>
               <h2>Current Conditions</h2>
             </div>
 
-            <span className="updated" aria-live="polite">
+            <span className="updated">
               {weather ? `Weather: ${weather.time}` : loading ? "Loading weather…" : error}
             </span>
           </div>
@@ -68,7 +118,7 @@ export default function Dashboard() {
               to="/weather"
               value={weather?.temperature || "—"}
               status={weather?.description || (loading ? "Loading…" : "Weather unavailable")}
-              detail={weather ? `Summit · Wind ${weather.wind}` : "Kilimanjaro summit"}
+              detail={weather ? `${location.name} · Wind ${weather.wind}` : `Kilimanjaro ${location.name.toLowerCase()}`}
               icon="°"
               type="normal"
             />
