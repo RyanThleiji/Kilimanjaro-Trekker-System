@@ -1,8 +1,3 @@
-// Starting trail data for Kilimanjaro National Park.
-// Distances (km) and durations are typical figures from published route guides and are approximate.
-// Please verify them against the park's official information before the final demo.
-// Leave a value out (or null) when we do not have a reliable figure.
-
 const INFO = 'https://en.wikipedia.org/wiki/Mount_Kilimanjaro_climbing_routes';
 
 export const seedTrails = [
@@ -75,7 +70,7 @@ export const seedTrails = [
     description: 'The summit approach used by Machame, Lemosho, Shira and Umbwe climbers. Steep and tiring, from Barafu Camp up to Stella Point.',
     difficulty: 'Challenging',
     distance: null,
-    duration: 'Summit day',
+    duration: '10-15 hours (summit day)',
     startPoint: 'Barafu Camp',
   },
   {
@@ -83,7 +78,7 @@ export const seedTrails = [
     description: 'A very steep summit approach through the western breach, reached from the Lemosho, Machame, Shira and Umbwe routes. Access depends on rockfall conditions, so check current trail reports.',
     difficulty: 'Very challenging',
     distance: null,
-    duration: 'Summit day',
+    duration: '10-15 hours (summit day)',
     startPoint: 'Lava Tower / Arrow Glacier',
   },
 ].map(trail => ({ ...trail, infoUrl: INFO }));

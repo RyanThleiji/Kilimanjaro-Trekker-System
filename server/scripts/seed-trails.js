@@ -1,16 +1,21 @@
-// Adds the starting trails to MongoDB.
-//
-//   npm run seed --prefix server
-//
-// Safe to run more than once: trails are matched by name, so nothing is duplicated.
-// Re-running refreshes the descriptive fields but keeps each trail's current
-// status and condition, so rangers' updates are never overwritten.
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import Trail from '../models/Trail.js';
 import { seedTrails } from '../data/trails.seed.js';
 
 dotenv.config();
+
+const refresh = process.argv.includes('--refresh');
+const DESCRIPTIVE = ['description', 'difficulty', 'distance', 'duration', 'startPoint'];
+
+function split(trail) {
+  const descriptive = {};
+  const other = {};
+  for (const [key, value] of Object.entries(trail)) {
+    (DESCRIPTIVE.includes(key) ? descriptive : other)[key] = value;
+  }
+  return { descriptive, other };
+}
 
 if (!process.env.MONGO_URI) {
   console.error('MONGO_URI is empty. Add it to server/.env first.');
@@ -20,18 +25,22 @@ if (!process.env.MONGO_URI) {
 try {
   await mongoose.connect(process.env.MONGO_URI);
   let added = 0;
-  let refreshed = 0;
+  let existing = 0;
   for (const trail of seedTrails) {
-    const result = await Trail.updateOne(
-      { name: trail.name },
-      { $set: trail, $setOnInsert: { status: 'open', condition: '' } },
-      { upsert: true }
-    );
+    const { descriptive, other } = split(trail);
+    const onInsert = { ...other, status: 'open', condition: '' };
+    const update = refresh
+      ? { $set: descriptive, $setOnInsert: onInsert }
+      : { $setOnInsert: { ...descriptive, ...onInsert } };
+    const result = await Trail.updateOne({ name: trail.name }, update, { upsert: true });
     if (result.upsertedCount) added += 1;
-    else refreshed += 1;
+    else existing += 1;
   }
   const total = await Trail.countDocuments();
-  console.log(`Trails added: ${added}, already existed (refreshed): ${refreshed}. Total in database: ${total}.`);
+  console.log(
+    `Trails added: ${added}, already existed: ${existing}` +
+    `${refresh ? ' (descriptions refreshed)' : ' (left unchanged)'}. Total in database: ${total}.`
+  );
 } catch (error) {
   console.error('Seeding failed:', error.message);
   process.exitCode = 1;

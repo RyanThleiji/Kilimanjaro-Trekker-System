@@ -23,11 +23,11 @@ export const updateTrail = async (req, res) => {
   try {
     const {
       name, description, difficulty, distance, status, condition,
-      duration, startPoint, infoUrl, conditionChanged,
+      duration, startPoint, infoUrl, imageUrl, imageCredit, conditionChanged,
     } = req.body;
     const fields = {
       name, description, difficulty, distance, status, condition,
-      duration, startPoint, infoUrl,
+      duration, startPoint, infoUrl, imageUrl, imageCredit,
     };
     // The page tells us when the condition text was actually edited,
     // so changing only the name does not refresh the "condition updated" time.
@@ -48,6 +48,27 @@ export const deleteTrail = async (req, res) => {
     const trail = await Trail.findByIdAndDelete(req.params.id);
     if (!trail) return res.status(404).json({ message: 'Trail not found' });
     res.json({ message: 'Trail deleted' });
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+};
+
+// PUT /api/trails/reorder   body: { ids: ['<trail id>', ...] }
+// Saves the position of every trail in the list. TODO: admin only once accounts exist.
+export const reorderTrails = async (req, res) => {
+  try {
+    const { ids } = req.body;
+    if (
+      !Array.isArray(ids) || ids.length === 0 || ids.length > 500
+      || ids.some(id => typeof id !== 'string')
+      || new Set(ids).size !== ids.length
+    ) {
+      return res.status(400).json({ message: 'ids must be a list of unique trail ids.' });
+    }
+    await Trail.bulkWrite(ids.map((id, index) => ({
+      updateOne: { filter: { _id: id }, update: { $set: { order: index } } },
+    })));
+    res.json({ message: 'Trail order saved' });
   } catch (error) {
     res.status(400).json({ message: error.message });
   }

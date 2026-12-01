@@ -1,21 +1,23 @@
 import { Router } from 'express';
-import { getFacilities, createFacility } from '../controllers/facilityController.js';
-import { notImplemented } from '../controllers/placeholderController.js';
+import {
+  getFacilities,
+  getFacility,
+  createFacility,
+  updateFacility,
+  deleteFacility,
+} from '../controllers/facilityController.js';
 
 const router = Router();
 
-// Collection GET/POST are implemented; individual read/update/delete remain scaffolded.
-// CRUD reference for Facility:
-// GET    /api/facilities
+// GET    /api/facilities          (optional ?type=ranger_station&status=open&hasWorkstation=true)
 // GET    /api/facilities/:id
 // POST   /api/facilities
 // PUT    /api/facilities/:id
 // DELETE /api/facilities/:id
-
 router.get('/', getFacilities);
-router.get('/:id', notImplemented);
+router.get('/:id', getFacility);
 router.post('/', createFacility);
-router.put('/:id', notImplemented);
-router.delete('/:id', notImplemented);
+router.put('/:id', updateFacility);
+router.delete('/:id', deleteFacility);
 
 export default router;

@@ -1407,3 +1407,81 @@ a:focus-visible {
   margin: 4px 0 12px;
   font-size: 13px;
 }
+
+.trail-status.limited {
+  color: var(--warning);
+}
+
+.trail-form-fields .check-row,
+.trail-filters .check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.trail-form-fields .check-row input,
+.trail-filters .check-row input {
+  width: auto;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--green-light);
+}
+
+.trail-filters .check-row {
+  padding-bottom: 10px;
+}
+
+.trail-card {
+  position: relative;
+}
+
+.trail-card.has-grip {
+  padding-top: 38px;
+}
+
+/* The two columns of three dots. Drag them, or focus them and use the arrow keys. */
+.trail-grip {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  display: flex;
+  padding: 5px 12px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  color: var(--muted);
+  cursor: grab;
+}
+
+.trail-grip:hover {
+  color: var(--text);
+}
+
+.trail-grip:active {
+  cursor: grabbing;
+}
+
+.trail-grip.disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.trail-grip:focus-visible {
+  outline: 3px solid var(--green-light);
+  outline-offset: 2px;
+}
+
+.trail-card.dragging {
+  opacity: 0.45;
+}
+
+.trail-card.drag-over {
+  outline: 2px dashed var(--green-light);
+  outline-offset: 4px;
+}
+
+.trail-reorder-note {
+  margin: -8px 0 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
