@@ -1676,3 +1676,385 @@ a.secondary-button {
     display: none;
   }
 }
+
+/* ---------- Plan a trip and hike registrations ---------- */
+.nav-links {
+  gap: 22px;
+}
+
+.plan-hero {
+  min-height: 280px;
+}
+
+.plan-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.plan-form,
+.plan-summary,
+.plan-confirmation {
+  padding: 24px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.plan-summary {
+  overflow-wrap: anywhere;
+}
+
+.plan-summary h3,
+.plan-confirmation h3 {
+  margin: 16px 0 12px;
+  font-family: Georgia, serif;
+  font-size: 28px;
+  font-weight: 500;
+}
+
+.plan-summary p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.plan-day {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.plan-day h4 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.plan-day h5 {
+  margin: 16px 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.plan-day ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text);
+  line-height: 1.7;
+}
+
+.plan-forecast {
+  list-style: none;
+  padding-left: 0 !important;
+}
+
+.plan-alert {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--text) !important;
+  font-size: 14px;
+}
+
+.plan-alert.warning {
+  border-left-color: var(--warning);
+}
+
+.plan-alert.ok {
+  border-left-color: var(--green-light);
+  color: var(--muted) !important;
+}
+
+.plan-login-note {
+  margin: 0;
+  color: var(--muted);
+}
+
+.plan-login-note a {
+  color: var(--green-light);
+}
+
+.plan-confirmation {
+  max-width: 640px;
+  border-left: 3px solid var(--green-light);
+}
+
+.plan-confirmation p {
+  color: var(--muted);
+}
+
+.hike-day {
+  margin-top: 32px;
+}
+
+.hike-day h2 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.hike-day-total {
+  margin: 4px 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.cancelled-row td {
+  opacity: 0.55;
+}
+
+.trail-filters .inline-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trail-filters .inline-check input {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .plan-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Trails section tabs, and hourly weather ---------- */
+.trails-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 24px;
+}
+
+.trails-subnav a {
+  padding: 8px 18px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: none;
+  transition: 0.2s ease;
+}
+
+.trails-subnav a:hover {
+  color: var(--text);
+}
+
+.trails-subnav a.active {
+  border-color: var(--green-light);
+  color: var(--green-light);
+}
+
+.trails-subnav a:focus-visible {
+  outline: 2px solid var(--green-light);
+  outline-offset: 2px;
+}
+
+.fc-hint {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.fc-list > .fc-item {
+  border-top: 1px solid var(--border);
+}
+
+.fc-list > .fc-item:first-child {
+  border-top: 0;
+}
+
+button.fc-row {
+  grid-template-columns: 84px 36px 60px 40px 1fr 40px 16px;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+button.fc-row:hover,
+button.fc-row[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+button.fc-row.today {
+  margin: 0;
+}
+
+button.fc-row:focus-visible {
+  outline: 2px solid var(--green-light);
+  outline-offset: 2px;
+}
+
+.fc-chevron {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.fc-hourly {
+  margin: 4px 0 14px;
+  padding: 16px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.fc-hourly-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px 24px;
+  margin-bottom: 12px;
+}
+
+.fc-hourly-head h4 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.fc-hours-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.fc-hours-pick label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.fc-hours-pick select {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  color-scheme: dark;
+}
+
+.fc-link-button {
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--green-light);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.fc-hours-pick select:focus-visible,
+.fc-link-button:focus-visible {
+  outline: 2px solid var(--green-light);
+  outline-offset: 2px;
+}
+
+.fc-hourly-summary {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--green-light);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.fc-hourly-scroll {
+  overflow-x: auto;
+}
+
+.fc-hourly-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.fc-hourly-table th,
+.fc-hourly-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.fc-hourly-table thead th {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.fc-hourly-table tbody th {
+  font-weight: 600;
+}
+
+.fc-hourly-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.trail-plan-action {
+  margin-top: 16px;
+}
+
+.trail-plan-action .primary-button {
+  display: inline-block;
+  text-decoration: none;
+  text-align: center;
+}
+
+.trail-plan-closed {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.plan-hourly-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.plan-hourly-tabs button {
+  padding: 6px 16px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.plan-hourly-tabs button.active {
+  color: var(--text);
+  border-color: var(--accent, #a8b84a);
+}
+
+.plan-hourly .fc-hourly {
+  margin-top: 0;
+}

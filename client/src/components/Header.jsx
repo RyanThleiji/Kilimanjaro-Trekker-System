@@ -1,10 +1,13 @@
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const ROLE_LABELS = { public: 'Read-only', ranger: 'Ranger', staff: 'Park staff', guide: 'Guide lead', admin: 'Admin' };
 
 export default function Header() {
   const { user, loading, isAdmin, logout } = useAuth();
+  const { pathname } = useLocation();
+  // Plan a Trip and My Hikes live under Trails, so Trails stays lit while you are on them.
+  const inTrailsSection = pathname === '/plan' || pathname === '/hike-registrations';
   return (
     <header className="navbar">
       <Link className="brand" to="/" aria-label="Kilimanjaro Trekker System home">
@@ -16,7 +19,7 @@ export default function Header() {
       </Link>
       <nav className="nav-links" aria-label="Main navigation">
         <NavLink to="/" end>Home</NavLink>
-        <NavLink to="/trails">Trails</NavLink>
+        <NavLink to="/trails" className={({ isActive }) => (isActive || inTrailsSection ? 'active' : '')}>Trails</NavLink>
         <NavLink to="/weather">Weather</NavLink>
         <NavLink to="/events">Events</NavLink>
         <NavLink to="/facilities">Facilities</NavLink>

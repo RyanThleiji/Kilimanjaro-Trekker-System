@@ -1,21 +1,22 @@
 import { Router } from 'express';
-import { getHikeRegistrations, createHikeRegistration } from '../controllers/hikeRegistrationController.js';
+import {
+  cancelHikeRegistration, createHikeRegistration, getHikeRegistrations,
+} from '../controllers/hikeRegistrationController.js';
 import { notImplemented } from '../controllers/placeholderController.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 
-// Collection GET/POST are implemented; individual read/update/delete remain scaffolded.
-// CRUD reference for HikeRegistration:
-// GET    /api/hike-registrations
-// GET    /api/hike-registrations/:id
-// POST   /api/hike-registrations
-// PUT    /api/hike-registrations/:id
-// DELETE /api/hike-registrations/:id
+// Everything here needs a login (any account, including new read-only ones).
+// GET    /api/hike-registrations          your hikes (rangers, staff and guides see everyone's; ?date=YYYY-MM-DD)
+// POST   /api/hike-registrations          { trailId, hikeDate, groupSize?, notes? } register yourself
+// DELETE /api/hike-registrations/:id      cancel (your own, or anyone's for rangers, staff and guides)
+// GET and PUT /:id are not built yet.
 
-router.get('/', getHikeRegistrations);
+router.get('/', requireAuth, getHikeRegistrations);
 router.get('/:id', notImplemented);
-router.post('/', createHikeRegistration);
+router.post('/', requireAuth, createHikeRegistration);
 router.put('/:id', notImplemented);
-router.delete('/:id', notImplemented);
+router.delete('/:id', requireAuth, cancelHikeRegistration);
 
 export default router;

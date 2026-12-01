@@ -244,6 +244,18 @@ test('everyone can read, and the /auth routes handle their own rules', () => {
   assert.equal(check(protectWrites, { method: 'POST', path: '/authors', user: null }).status, 401); // only /auth/ is exempt
 });
 
+test('any logged-in account can register for hikes, but visitors cannot, and nothing else opens up', () => {
+  for (const method of ['POST', 'DELETE']) {
+    for (const path of ['/hike-registrations', '/hike-registrations/abc123']) {
+      assert.equal(check(protectWrites, { method, path, user: { role: 'public' } }).allowed, true, `${method} ${path}`);
+      assert.equal(check(protectWrites, { method, path, user: null }).status, 401, `${method} ${path} visitor`);
+    }
+  }
+  // look-alike paths are still staff-only
+  assert.equal(check(protectWrites, { method: 'POST', path: '/hike-registrations-admin', user: { role: 'public' } }).status, 403);
+  assert.equal(check(protectWrites, { method: 'POST', path: '/trails', user: { role: 'public' } }).status, 403);
+});
+
 test('requireAdmin lets only admins through', () => {
   assert.equal(check(requireAdmin, { user: { role: 'admin' } }).allowed, true);
   assert.equal(check(requireAdmin, { user: { role: 'ranger' } }).status, 403);

@@ -1,5 +1,9 @@
+// Mount Kilimanjaro (Uhuru Peak). Elevation adjusts the model to the summit.
 export const KILIMANJARO = { latitude: -3.07583, longitude: 37.35333, elevation: 5895 };
+
+// The two places we show weather for. Edit the numbers here to change a location.
 export const SUMMIT = { key: 'summit', name: 'Summit', place: 'Uhuru Peak', ...KILIMANJARO };
+// Approximate coordinates of Marangu Gate (main park entrance). Update if the team picks a different gate.
 export const BASE = {
   key: 'base', name: 'Base', place: 'Marangu Gate',
   latitude: -3.2333, longitude: 37.5167, elevation: 1860,
@@ -68,31 +72,80 @@ export async function getWeather(place, signal) {
 export const getSummitWeather = (signal) => getWeather(SUMMIT, signal);
 export const getBaseWeather = (signal) => getWeather(BASE, signal);
 
+// "7 AM", "12 PM", "4 PM"
+export function hourLabel(hour) {
+  const suffix = hour < 12 ? 'AM' : 'PM';
+  return `${hour % 12 === 0 ? 12 : hour % 12} ${suffix}`;
+}
+
+// Open-Meteo gives the hours as parallel lists ("2026-12-01T07:00", ...). This turns them into one
+// small object per hour, grouped by day. Hours with no temperature are left out.
+function groupHours(hourly) {
+  const byDate = new Map();
+  if (!hourly || !Array.isArray(hourly.time)) return byDate;
+  const number = (list, i) => (Number.isFinite(list?.[i]) ? list[i] : null);
+  hourly.time.forEach((stamp, i) => {
+    const [date, clock] = String(stamp).split('T');
+    const hour = Number.parseInt(String(clock).slice(0, 2), 10);
+    const temp = number(hourly.temperature_2m, i);
+    if (!date || !Number.isInteger(hour) || hour < 0 || hour > 23 || temp === null) return;
+    const code = hourly.weather_code?.[i];
+    const feels = number(hourly.apparent_temperature, i);
+    const humidity = number(hourly.relative_humidity_2m, i);
+    const chance = number(hourly.precipitation_probability, i);
+    const rain = number(hourly.precipitation, i);
+    const wind = number(hourly.wind_speed_10m, i);
+    const entry = {
+      hour,
+      label: hourLabel(hour),
+      icon: icons(code),
+      description: descriptions[code] || 'Unknown conditions',
+      temp: Math.round(temp),
+      feelsLike: feels === null ? null : Math.round(feels),
+      humidity: humidity === null ? null : Math.round(humidity),
+      rainChance: chance === null ? null : Math.round(chance), // not available for past hours
+      rain: rain ?? 0, // inches
+      wind: wind === null ? null : Math.round(wind), // mph
+    };
+    if (!byDate.has(date)) byDate.set(date, []);
+    byDate.get(date).push(entry);
+  });
+  for (const list of byDate.values()) list.sort((a, b) => a.hour - b.hour);
+  return byDate;
+}
+
+// ---------- Past week + week ahead ----------
 export const PAST_DAYS = 7;
 export const FUTURE_DAYS = 7;
 
+// Open-Meteo's forecast endpoint can also return past days (past_days),
+// so one request gives us last week's weather and next week's projection.
 export async function getForecast(place, signal) {
   const params = new URLSearchParams({
     latitude: place.latitude,
     longitude: place.longitude,
     elevation: place.elevation,
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max',
+    // The same request also returns every hour of those days, so a day can be opened up hour by hour.
+    hourly: 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m',
     temperature_unit: 'fahrenheit',
     wind_speed_unit: 'mph',
     precipitation_unit: 'inch',
     timezone: 'Africa/Nairobi',
     past_days: PAST_DAYS,
-    forecast_days: FUTURE_DAYS + 1,
+    forecast_days: FUTURE_DAYS + 1, // today + the next 7 days
   });
   const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal });
   if (!response.ok) throw new Error('Forecast request failed');
-  const { daily } = await response.json();
+  const { daily, hourly } = await response.json();
   if (!daily || !Array.isArray(daily.time) || daily.time.length === 0) {
     throw new Error('Forecast data is incomplete');
   }
 
   const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
   const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+  const hoursByDate = groupHours(hourly);
 
   const days = daily.time.map((date, i) => {
     const high = daily.temperature_2m_max?.[i];
@@ -114,6 +167,7 @@ export async function getForecast(place, signal) {
       low: Math.round(low),
       rainChance: Number.isFinite(chance) ? Math.round(chance) : null, // not available for past days
       rain: Number.isFinite(rain) ? rain : 0, // inches
+      hours: hoursByDate.get(date) ?? [],
     };
   }).filter(Boolean);
 

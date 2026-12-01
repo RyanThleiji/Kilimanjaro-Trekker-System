@@ -17,7 +17,9 @@ Current backend/database models:
 - `_id`
 - `userId -> User`
 - `trailId -> Trail`
-- `hikeDate`
+- `hikeDate` (the day the hike starts, midnight UTC)
+- `groupSize` (1-20, default 1)
+- `notes` (up to 500 characters)
 - `status`: `planned | active | completed | cancelled`
 - timestamps
 

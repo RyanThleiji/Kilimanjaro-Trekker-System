@@ -40,7 +40,11 @@ export const requireAdmin = requireRole('admin');
 // Mounted once in server.js on /api, so every add, edit or delete needs a staff login, including
 // routes that are added later. Reading (GET) stays open to visitors, and /auth/* handles its own rules.
 const READ_ONLY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+// One exception: trekkers register for their own hikes, so any logged-in account (including a new
+// read-only one) can use /hike-registrations. That controller only lets people touch their own records.
+const isHikeRegistrationPath = path => path === '/hike-registrations' || path.startsWith('/hike-registrations/');
 export function protectWrites(req, res, next) {
   if (READ_ONLY_METHODS.has(req.method) || req.path.startsWith('/auth/')) return next();
+  if (isHikeRegistrationPath(req.path)) return requireAuth(req, res, next);
   return requireStaff(req, res, next);
 }

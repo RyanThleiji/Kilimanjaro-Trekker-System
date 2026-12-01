@@ -125,4 +125,14 @@ export const createUser = user => sendJson('POST', '/users', user, 'Unable to cr
 export const updateUser = (id, fields) => sendJson('PUT', `/users/${id}`, fields, 'Unable to update the user.');
 export const deleteUser = id => sendJson('DELETE', `/users/${id}`, undefined, 'Unable to delete the user.');
 
+// ---------- Hike registrations (any logged-in account) ----------
+export async function getHikeRegistrations(signal) {
+  const response = await apiFetch(`${API_BASE_URL}/hike-registrations`, { signal });
+  const data = await response.json().catch(() => (response.ok ? [] : {}));
+  if (!response.ok) throw new Error(data.message ? `Unable to load hikes. ${data.message}` : 'Unable to load hikes. Please try again.');
+  return data;
+}
+export const createHikeRegistration = hike => sendJson('POST', '/hike-registrations', hike, 'Unable to register the hike. Please try again.');
+export const cancelHikeRegistration = id => sendJson('DELETE', `/hike-registrations/${id}`, undefined, 'Unable to cancel the registration.');
+
 export default API_BASE_URL;

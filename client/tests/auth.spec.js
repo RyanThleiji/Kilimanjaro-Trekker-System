@@ -83,7 +83,7 @@ async function logIn(page, identifier, password) {
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
 }
 
-test('visitors can read everything but see no Add, Edit, Delete or reorder controls', async ({ page }) => {
+test('visitors can read everything but see no Add, Edit, Delete or reorder controls', async ({ page, server }) => {
   for (const [path, heading] of [['/trails', 'Alpha Route'], ['/events', 'Harvest festival'], ['/facilities', 'Mweka Hut']]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
@@ -186,7 +186,7 @@ test('administrators see the Users page and can change roles, turn accounts off 
   await expect(page.getByRole('status').filter({ hasText: 'visitor1 is now Guide lead.' })).toBeVisible();
   expect(server.updates).toEqual([{ id: 'p1', fields: { role: 'guide' } }]);
 
-  await page.getByLabel('ranger1 is active').uncheck();
+  await page.getByLabel('ranger1 is active').click(); // click, not uncheck(): the box only changes once the server has answered
   await expect(page.getByRole('status').filter({ hasText: 'ranger1 was turned off.' })).toBeVisible();
   expect(server.updates.at(-1)).toEqual({ id: 'r1', fields: { isActive: false } });
 

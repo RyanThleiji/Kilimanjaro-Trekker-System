@@ -26,7 +26,7 @@ const cases = [
   }],
   ['hike-registrations', () => {
     assert.ok(ids.users && ids.trails, 'User and Trail creation must succeed first');
-    return { userId: ids.users, trailId: ids.trails, hikeDate: '2026-11-01' };
+    return { userId: ids.users, trailId: ids.trails, hikeDate: new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10) };
   }],
 ];
 
@@ -64,6 +64,8 @@ for (const [path, payload] of cases) {
     assert.ok(created._id, 'POST must return a document ID');
     ids[path] = created._id;
     for (const [key, value] of Object.entries(data)) {
+      // A hike registration always belongs to whoever is logged in, and is returned with names, not ids.
+      if (path === 'hike-registrations' && (key === 'userId' || key === 'trailId')) continue;
       if (key !== 'password' && key !== 'hikeDate') assert.equal(created[key], value);
     }
     if (path === 'users') assert.ok(!('passwordHash' in created) && !('password' in created));

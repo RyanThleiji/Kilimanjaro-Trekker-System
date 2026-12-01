@@ -4,6 +4,7 @@ import Header from './components/Header.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Login from './pages/Login.jsx';
 import Users from './pages/Users.jsx';
+import PlanTrip from './pages/PlanTrip.jsx';
 import Trails from './pages/Trails.jsx';
 import HikeRegistrations from './pages/HikeRegistrations.jsx';
 import Events from './pages/Events.jsx';
@@ -13,7 +14,7 @@ import Broadcasts from './pages/Broadcasts.jsx';
 import Camera from './pages/Camera.jsx';
 import NotFound from './pages/NotFound.jsx';
 
-const pageOrder = ['/', '/trails', '/weather', '/events', '/facilities', '/camera', '/login', '/users', '/hike-registrations', '/broadcasts'];
+const pageOrder = ['/', '/trails', '/plan', '/weather', '/events', '/facilities', '/camera', '/login', '/users', '/hike-registrations', '/broadcasts'];
 
 export default function App() {
   const { pathname } = useLocation();
@@ -40,6 +41,7 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/login" element={<Login />} />
           <Route path="/users" element={<Users />} />
+          <Route path="/plan" element={<PlanTrip />} />
           <Route path="/trails" element={<Trails />} />
           <Route path="/hike-registrations" element={<HikeRegistrations />} />
           <Route path="/events" element={<Events />} />

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Modal from '../components/Modal.jsx';
 import ReadOnlyNotice from '../components/ReadOnlyNotice.jsx';
+import TrailsSubNav from '../components/TrailsSubNav.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { createTrail, getTrails, updateTrail, deleteTrail, reorderTrails } from '../services/api.js';
 
@@ -265,6 +267,7 @@ export default function Trails() {
       </section>
 
       <section className="trail-content" aria-labelledby="trail-list-heading" aria-busy={loading}>
+        <TrailsSubNav />
         <div className="trail-list-header">
           <h2 id="trail-list-heading">Trail Routes</h2>
           {canEdit && <button className="primary-button" disabled={loading || Boolean(loadError) || deleting || orderSaving} onClick={() => editTrail(null)}>Add Trail</button>}
@@ -333,9 +336,6 @@ export default function Trails() {
                     setDragId(null);
                     setOverId(null);
                   }}
-                  onMouseLeave={event => {
-                    if (!dragId) event.currentTarget.removeAttribute('draggable');
-                  }}
                 >
                   {showGrip && (
                     // The card can only be dragged by these dots, so text on the card can still be selected.
@@ -348,9 +348,12 @@ export default function Trails() {
                       aria-label={`Reorder ${trail.name}. Drag to move it, or use the arrow keys.`}
                       aria-disabled={!reorderEnabled}
                       onMouseDown={event => {
-                        if (reorderEnabled) event.currentTarget.closest('article').setAttribute('draggable', 'true');
+                        if (!reorderEnabled) return;
+                        const card = event.currentTarget.closest('article');
+                        card.setAttribute('draggable', 'true');
+                        // If the button is let go without a drag (even somewhere else on the page), the card stops being draggable.
+                        window.addEventListener('mouseup', () => card.removeAttribute('draggable'), { once: true });
                       }}
-                      onMouseUp={event => event.currentTarget.closest('article').removeAttribute('draggable')}
                       onKeyDown={event => handleGripKey(event, trail)}
                     >
                       <svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true" focusable="false">
@@ -388,6 +391,15 @@ export default function Trails() {
                       Route information ↗
                     </a>
                   )}
+                  <div className="trail-plan-action">
+                    {trail.status === 'closed' ? (
+                      <span className="trail-plan-closed">Closed, so it can't be added to a trip</span>
+                    ) : (
+                      <Link className="primary-button" to={`/plan?trail=${trail._id}`} aria-label={`Add ${trail.name} to your trip`}>
+                        Add to trip
+                      </Link>
+                    )}
+                  </div>
                   {canEdit && (
                     <div className="trail-actions">
                       <button className="secondary-button" disabled={busy} onClick={() => editTrail(trail)}>Edit</button>

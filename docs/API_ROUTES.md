@@ -16,7 +16,7 @@ Field definitions are listed in `DATA_MODELS.md`. Required POST fields:
 | facilities | name, type, location |
 | weather-readings | location, temperature |
 | broadcasts | eventId, message |
-| hike-registrations | userId, trailId, hikeDate |
+| hike-registrations | trailId, hikeDate (the trekker is always the logged-in account; see Hike registrations below) |
 
 Use document `_id` values for reference fields. Mongoose validates field types,
 required fields, and enums; these endpoints do not check that referenced records
@@ -82,6 +82,20 @@ address in 15 minutes the server returns 429; sign-ups are limited to 20 per hou
 Every POST, PUT and DELETE outside `/api/auth` returns 401 when nobody is logged in and
 403 when the account is not a ranger, staff, guide or admin. `PUT /api/trails/reorder`
 and everything under `/api/users` are administrators only.
+
+## Hike registrations
+
+Any logged-in account, including a new read-only one, can register itself for a hike. Visitors who are not logged in get 401.
+
+```text
+GET    /api/hike-registrations?date=YYYY-MM-DD   your hikes; rangers, staff, guide leads and admins get everyone's, and ?date= narrows to one day
+POST   /api/hike-registrations                   { trailId, hikeDate: "YYYY-MM-DD", groupSize?: 1-20, notes?: text }  -> 201
+DELETE /api/hike-registrations/:id               cancels (status becomes "cancelled"); your own, or anyone's for staff roles
+```
+
+Rules: the trekker is always the person logged in (a `userId` in the request is ignored); the date cannot be in the past (park time, UTC+3) or more than two years ahead; closed trails cannot be registered; registering the same trail on the same day twice returns 409 (cancelled ones do not count); 30 new registrations per hour per account; a completed hike cannot be cancelled. Someone else's registration answers 404, the same as a missing one. Responses use `trail: { _id, name }` and `trekker: { _id, name, username, email }`, never ids alone and never password data.
+
+The website's **Plan a Trip** page (`/plan`) combines the trail details, the warnings that apply to the chosen trail and day, and the Open-Meteo forecast, then calls this route. **My Hikes** / **Registrations** (`/hike-registrations`) lists them by day.
 
 ## Users (administrators only)
 
