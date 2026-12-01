@@ -8,6 +8,7 @@
 import readline from 'node:readline';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
+import { databaseOptions } from '../config/db.js';
 import User, { ROLES } from '../models/User.js';
 import { checkNewAccount } from '../controllers/authController.js';
 import { hashPassword } from '../services/password.js';
@@ -59,7 +60,7 @@ try {
   const { error, values } = checkNewAccount({ name, username, email, password });
   if (error) throw new Error(error);
 
-  await mongoose.connect(process.env.MONGO_URI);
+  await mongoose.connect(process.env.MONGO_URI, databaseOptions());
   const existing = await User.findOne({ $or: [{ username: values.username }, { email: values.email }] });
   if (existing) {
     const answer = await ask(`"${existing.username}" already exists. Reset its password and set its role to ${role}? (y/N) `);

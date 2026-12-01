@@ -33,7 +33,7 @@ function dateRange(event) {
 
 const toInputValue = value => (value ? String(value).slice(0, 10) : '');
 const toIsoDate = value => (value ? `${value}T00:00:00.000Z` : null);
-const hasEnded = event => Boolean(event.endDate) && new Date(event.endDate).getTime() + DAY <= Date.now();
+const hasEnded = event => Boolean(event.endDate) && new Date(event.endDate).getTime() + (event.source === 'weather' ? 0 : DAY) <= Date.now();
 const sortTime = event => new Date(event.startDate || event.createdAt || 0).getTime() || 0;
 
 export default function Events() {

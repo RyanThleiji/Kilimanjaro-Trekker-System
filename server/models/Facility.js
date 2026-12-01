@@ -10,7 +10,7 @@ const facilitySchema = new mongoose.Schema(
     },
     location: { type: String, required: true, trim: true },
 
-    status: { type: String, enum: ['open', 'limited', 'closed'], default: 'open' },
+    status: { type: String, enum: ['open', 'limited', 'closed', 'under_maintenance'], default: 'open' },
     description: { type: String, default: '' },
 
     hasWorkstation: { type: Boolean, default: false },

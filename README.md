@@ -166,7 +166,7 @@ type = ranger_station
    npm run dev
    ```
 
-6. Open **http://localhost:5173** in your browser. The backend runs at **http://localhost:5001**. Always use **localhost** (not `127.0.0.1`), or the login cookie will not be sent. If Vite shows a different port in the terminal, use that address and add it to `CLIENT_ORIGIN` in `server/.env` (see `server/.env.example`).
+6. Open **http://localhost:5173** in your browser, or the address Vite prints if it uses a different port. The backend runs at **http://localhost:5001**. During development, Vite forwards `/api` requests to the backend so login cookies stay on the website’s origin. Leave `VITE_API_URL` empty for this default. If you override it to call a backend directly, use matching hostnames and configure `CLIENT_ORIGIN` in `server/.env`.
 7. Keep both terminals open while using the app. Press **Ctrl+C** in each terminal to stop it.
 
 For future runs, repeat steps 5–7.
@@ -212,3 +212,38 @@ npm test --prefix server
 npm test --prefix client
 ```
 
+
+
+### Independent system checks
+
+Run the HTTP/API checks and existing database smoke checks against an isolated database:
+
+```sh
+npm run test:system --prefix server -- --smoke
+```
+
+Include Chrome and Firefox checks against the real backend:
+
+```sh
+npm exec --prefix client -- playwright install firefox
+npm run test:system --prefix server -- --browser --smoke
+```
+
+Chrome must be installed. The runner uses the locally configured MongoDB credentials,
+but creates a separate `kts_systest_<run-id>` database, generated test accounts, and a
+backend on port 5002. It never uses the ordinary development database for test records.
+The browser checks use port 5176. Credentials stay in memory; do not add them to Git.
+Test databases are retained for inspection. JSON and CSV results are under
+`test-results/system/<run-id>/`; generated reports are ignored by Git.
+
+To select a requirement:
+
+```sh
+npm run test:system --prefix server -- --only=ST-09
+```
+
+Use `--only=ST-14,ST-15 --browser` to select multiple requirements with browser checks.
+The runner returns 0 when executed automated checks pass, 1 for failed checks, and 2
+for an unreachable or unsafe/unavailable test environment. A zero exit code does not
+mean blocked features or outstanding manual acceptance steps passed. ST-17 is not scored.
+The separate reference stub validates the test tool only; it does not validate KTS.

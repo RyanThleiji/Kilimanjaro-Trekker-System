@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import BackToHome from '../components/BackToHome.jsx';
 import fallbackImage from '../assets/kilimanjaro-hero.png';
 
@@ -7,15 +7,23 @@ const CAMERA_PAGE_URL =
 const SNAPSHOT_URL =
   'https://www.earthcam.com/cams/includes/image.php?logo=0&playbutton=0&s=1&img=7dmfGr9GfEww3pSC2vBcnA%3D%3D';
 
-// Changes every 5 minutes so the browser doesn't show an old cached picture.
 function getSnapshotUrl() {
-  const bucket = Math.floor(Date.now() / (5 * 60 * 1000));
-  return `${SNAPSHOT_URL}&t=${bucket}`;
+  return `${SNAPSHOT_URL}&t=${Date.now()}`;
 }
 
 export default function Camera() {
-  const [snapshot] = useState(getSnapshotUrl);
+  const [snapshot, setSnapshot] = useState(getSnapshotUrl);
   const [snapshotFailed, setSnapshotFailed] = useState(false);
+
+  function refreshSnapshot() {
+    setSnapshot(getSnapshotUrl());
+    setSnapshotFailed(false);
+  }
+
+  useEffect(() => {
+    const timer = setInterval(refreshSnapshot, 30000);
+    return () => clearInterval(timer);
+  }, []);
 
   return (
     <main className="page-shell">
@@ -41,6 +49,8 @@ export default function Camera() {
         <span className="camera-play">▶ Watch live on EarthCam</span>
       </a>
 
+      <p role="status">{snapshotFailed ? 'Snapshot unavailable. Showing a mountain image; retrying automatically.' : 'Requests a fresh snapshot every 30 seconds.'}</p>
+
       <p className="camera-note">
         Camera by{' '}
         <a href={CAMERA_PAGE_URL} target="_blank" rel="noopener noreferrer">
@@ -51,6 +61,7 @@ export default function Camera() {
       </p>
 
       <div className="camera-actions">
+        <button className="secondary-button" onClick={refreshSnapshot}>Refresh snapshot</button>
         <BackToHome />
       </div>
     </main>

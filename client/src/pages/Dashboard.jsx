@@ -3,11 +3,20 @@ import { Link } from 'react-router-dom';
 import useSummitWeather, { useBaseWeather } from '../hooks/useSummitWeather.js';
 import { SUMMIT, BASE } from '../services/weather.js';
 import WeatherSource from '../components/WeatherSource.jsx';
+import useActiveWarnings from '../hooks/useActiveWarnings.js';
+import useStatusCounts from '../hooks/useStatusCounts.js';
+import { getTrails, getFacilities } from '../services/api.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 // How long each location is shown before switching (milliseconds).
 const ROTATE_MS = 8000;
 
 export default function Dashboard() {
+  const { user } = useAuth();
+  const { warnings, loading: alertsLoading, error: alertsError } = useActiveWarnings();
+  const latestWarning = warnings[0];
+  const trails = useStatusCounts(getTrails);
+  const facilities = useStatusCounts(getFacilities);
   const summit = useSummitWeather();
   const base = useBaseWeather();
   // The first item is shown first, so the base is the default (then it rotates to the summit).
@@ -36,7 +45,7 @@ export default function Dashboard() {
   return (
     <div>
       <main>
-        <section className="hero">
+        <section className="hero home-hero">
           <div className="hero-shade"></div>
 
           <div className="hero-content">
@@ -103,7 +112,7 @@ export default function Dashboard() {
         <section className="conditions" id="weather">
           <div className="section-title">
             <div>
-              <span className="section-eyebrow">WEATHER & SAMPLE PARK DATA</span>
+              <span className="section-eyebrow">LIVE PARK CONDITIONS</span>
               <h2>Current Conditions</h2>
             </div>
 
@@ -124,31 +133,31 @@ export default function Dashboard() {
             />
 
             <StatusCard
-              label="Trail Status - TODO"
+              label="Trail Status"
               to="/trails"
-              value="10 Open"
-              status="2 Restricted"
-              detail="1 Closed"
+              value={trails.loading ? '—' : trails.error ? 'Unavailable' : `${trails.counts.open || 0} Open`}
+              status={trails.loading ? 'Loading trails…' : trails.error ? 'Could not load trails' : `${trails.counts.restricted || 0} Restricted`}
+              detail={trails.loading ? 'Checking trail records' : trails.error ? 'Retrying automatically' : `${trails.counts.closed || 0} Closed${trails.counts.unspecified ? ` · ${trails.counts.unspecified} Unspecified` : ''}`}
               icon="▲"
               type="trail"
             />
 
             <StatusCard
-              label="Active Alerts - TODO"
-              to="/broadcasts"
-              value="Storm Warning"
-              status="High winds expected"
-              detail="Above 4,500 m"
+              label="Active Alerts"
+              to={user ? '/broadcasts' : '/events'}
+              value={alertsLoading ? '—' : alertsError ? 'Unavailable' : `${warnings.length} Active`}
+              status={alertsLoading ? 'Loading alerts…' : alertsError || latestWarning?.title || 'No active warnings'}
+              detail={alertsLoading ? 'Checking park warnings' : alertsError ? 'Retrying automatically' : latestWarning?.location || (latestWarning ? 'Park-wide warning' : 'View alert history')}
               icon="!"
-              type="warning"
+              type={!alertsLoading && !alertsError && warnings.length ? 'warning' : 'normal'}
             />
 
             <StatusCard
-              label="Facilities - TODO"
+              label="Facilities"
               to="/facilities"
-              value="8 Open"
-              status="1 Limited"
-              detail="Ranger stations online"
+              value={facilities.loading ? '—' : facilities.error ? 'Unavailable' : `${facilities.counts.open || 0} Open`}
+              status={facilities.loading ? 'Loading facilities…' : facilities.error ? 'Could not load facilities' : `${facilities.counts.limited || 0} Limited`}
+              detail={facilities.loading ? 'Checking facility records' : facilities.error ? 'Retrying automatically' : `${facilities.counts.closed || 0} Closed${facilities.counts.under_maintenance ? ` · ${facilities.counts.under_maintenance} Under maintenance` : ''}${facilities.counts.unspecified ? ` · ${facilities.counts.unspecified} Unspecified` : ''}`}
               icon="⌂"
               type="normal"
             />
@@ -159,21 +168,20 @@ export default function Dashboard() {
         <section className="camera-section" id="camera">
           <div className="camera-content">
             <span className="section-eyebrow">LIVE VIEW</span>
-            <h2>Summit Camera</h2>
+            <h2>Mountain Camera</h2>
 
             <p>
-              Check the current view from Mount Kilimanjaro before
-              heading up the mountain.
+              View Mount Kilimanjaro from Moshi and open the live camera feed.
             </p>
 
             <Link className="secondary-button" to="/camera">
-              View Summit Camera →
+              View Camera →
             </Link>
           </div>
 
           <div className="live-badge">
             <span></span>
-            LIVE
+            WEBCAM
           </div>
         </section>
       </main>

@@ -3,6 +3,7 @@ import cors from 'cors';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import connectDB from './config/db.js';
+import { startWeatherMonitor } from './services/weatherWarnings.js';
 import { loadUser, protectWrites, requireAdmin } from './middleware/auth.js';
 import { sessionSecret } from './services/session.js';
 
@@ -40,6 +41,7 @@ app.get('/api/health', (req, res) => {
     status: 'ok',
     databaseConfigured: Boolean(process.env.MONGO_URI),
     databaseConnected: mongoose.connection.readyState === 1,
+    ...(process.env.NODE_ENV === 'test' ? { testDatabase: mongoose.connection.name } : {}),
   });
 });
 
@@ -68,8 +70,13 @@ app.use('/api/weather-readings', weatherRoutes);
 app.use('/api/facilities', facilityRoutes);
 app.use('/api/broadcasts', broadcastRoutes);
 
-// TODO: Add shared error-handling middleware before the project is feature-complete.
+app.use('/api', (req, res) => res.status(404).json({ message: 'API route not found' }));
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  res.status(error.status === 400 ? 400 : 500).json({ message: error.status === 400 ? 'Invalid request body' : 'Request failed' });
+});
 
 app.listen(PORT, () => {
   console.log(`KTS backend running on http://localhost:${PORT}`);
+  if (!(process.env.NODE_ENV === 'test' && process.env.KTS_TEST_DB)) startWeatherMonitor();
 });

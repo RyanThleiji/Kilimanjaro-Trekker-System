@@ -256,7 +256,7 @@ export default function Trails() {
     .sort(byOrder);
 
   return (
-    <main className="trails-page">
+    <main className="trails-page trails-index">
       <section className="hero trail-hero">
         <div className="hero-shade"></div>
         <div className="hero-content">

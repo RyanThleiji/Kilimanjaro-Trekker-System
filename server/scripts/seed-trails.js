@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
+import { databaseOptions } from '../config/db.js';
 import Trail from '../models/Trail.js';
 import { seedTrails } from '../data/trails.seed.js';
 
@@ -23,7 +24,7 @@ if (!process.env.MONGO_URI) {
 }
 
 try {
-  await mongoose.connect(process.env.MONGO_URI);
+  await mongoose.connect(process.env.MONGO_URI, databaseOptions());
   let added = 0;
   let existing = 0;
   for (const trail of seedTrails) {

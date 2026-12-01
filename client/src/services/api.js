@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? '/api' : 'http://localhost:5001/api');
 
 // Every request carries the login cookie, so the server knows who is asking.
 const apiFetch = (url, options = {}) => fetch(url, { credentials: 'include', ...options });
@@ -136,3 +136,11 @@ export const createHikeRegistration = hike => sendJson('POST', '/hike-registrati
 export const cancelHikeRegistration = id => sendJson('DELETE', `/hike-registrations/${id}`, undefined, 'Unable to cancel the registration.');
 
 export default API_BASE_URL;
+
+export async function getBroadcasts(signal) {
+  const response = await apiFetch(`${API_BASE_URL}/broadcasts`, { signal });
+  if (!response.ok) throw new Error('Unable to load alerts. Please try again.');
+  return response.json();
+}
+
+export const receiveBroadcast = id => sendJson('POST', `/broadcasts/${id}/received`, undefined, 'Unable to confirm delivery.');

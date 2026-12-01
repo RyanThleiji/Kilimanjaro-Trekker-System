@@ -21,27 +21,34 @@ export default function Weather() {
   }
 
   return (
-    <main className="page-shell">
-      <span className="section-eyebrow">KILIMANJARO NATIONAL PARK</span>
-      <h1>Weather</h1>
-      <p>Current conditions at the base and summit, plus the past week and the week ahead.</p>
+    <main className="trails-page weather-page">
+      <section className="hero trail-hero">
+        <div className="hero-shade"></div>
+        <div className="hero-content">
+          <span className="eyebrow">KILIMANJARO NATIONAL PARK</span>
+          <h1>Weather</h1>
+          <p>Current conditions at the base and summit, plus the past week and the week ahead.</p>
+        </div>
+      </section>
 
-      <div className="wx-grid">
-        <WeatherCard location={BASE} {...base} />
-        <WeatherCard location={SUMMIT} {...summit} />
-      </div>
+      <section className="trail-content weather-content" aria-label="Weather conditions and forecast">
+        <div className="wx-grid">
+          <WeatherCard location={BASE} {...base} />
+          <WeatherCard location={SUMMIT} {...summit} />
+        </div>
 
-      {comparison && <p className="wx-compare">{comparison}</p>}
+        {comparison && <p className="wx-compare">{comparison}</p>}
 
-      <ForecastSection
-        options={[
-          { location: BASE, ...baseForecast },
-          { location: SUMMIT, ...summitForecast },
-        ]}
-      />
+        <ForecastSection
+          options={[
+            { location: BASE, ...baseForecast },
+            { location: SUMMIT, ...summitForecast },
+          ]}
+        />
 
-      <WeatherSource />
-      <BackToHome />
+        <WeatherSource />
+        <BackToHome />
+      </section>
     </main>
   );
 }

@@ -50,8 +50,8 @@ const test = base.extend({
     });
     await page.route('https://api.open-meteo.com/**', route => {
       if (!api.forecast) return route.abort();
-      // 7 past days + today + 7 days ahead, like the real response
-      const time = Array.from({ length: 15 }, (_, i) => inDays(i - 7));
+      const forecastDays = Number(new URL(route.request().url()).searchParams.get('forecast_days'));
+      const time = Array.from({ length: 7 + forecastDays }, (_, i) => inDays(i - 7));
       const fill = value => time.map(() => value);
       return route.fulfill({ json: { daily: {
         time, weather_code: fill(61), temperature_2m_max: fill(70), temperature_2m_min: fill(50),
@@ -317,4 +317,16 @@ test('the planner shows the day hour by hour, 7 AM to 4 PM to start with, for ba
   await page.getByRole('button', { name: 'Summit' }).click();
   const summit = page.getByRole('region', { name: /Hourly weather.*Uhuru Peak/ });
   await expect(summit.getByRole('row')).toHaveCount(7); // same hours kept
+});
+
+test('failed event loading never claims the selected hike has no warnings', async ({ page, api }) => {
+  await mockSession(page, 'visitor');
+  await page.route('**/api/events**', route => route.fulfill({ status: 500, json: { message: 'Unavailable' } }));
+  await page.goto('/plan');
+  await chooseTrail(page, 'Machame Route');
+  await page.getByLabel('Start date', { exact: true }).fill(inDays(14));
+  const summary = page.getByRole('complementary', { name: 'Trip summary' });
+  await expect(summary).toContainText('Warning information is unavailable');
+  await expect(summary).not.toContainText('No active warnings');
+  await expect(summary.locator('.plan-forecast')).toContainText('°F');
 });

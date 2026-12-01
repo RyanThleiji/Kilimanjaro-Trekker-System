@@ -93,6 +93,7 @@ test('POST returns validation errors and rejects an end date before the start da
 });
 
 test('PUT updates only the editable fields', async () => {
+  mock.method(Event, 'findById', async () => ({ type: 'warning' }));
   let saved;
   mock.method(Event, 'findByIdAndUpdate', async (id, fields, options) => {
     saved = { id, fields, options };
@@ -105,6 +106,7 @@ test('PUT updates only the editable fields', async () => {
 });
 
 test('PUT returns 404 for a missing event and 400 for a bad date range', async () => {
+  mock.method(Event, 'findById', async () => ({ type: 'information' }));
   mock.method(Event, 'findByIdAndUpdate', async () => null);
   assert.deepEqual(await request('PUT', '/9', { title: 'x' }), { status: 404, body: { message: 'Event not found' } });
   const result = await request('PUT', '/9', {

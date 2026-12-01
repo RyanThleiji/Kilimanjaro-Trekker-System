@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { hourLabel } from '../services/weather.js';
+import { hourLabel, FUTURE_DAYS } from '../services/weather.js';
 
 const average = (numbers) => Math.round(numbers.reduce((sum, n) => sum + n, 0) / numbers.length);
 
@@ -185,7 +185,7 @@ export default function ForecastSection({ options }) {
           panelProps={panelProps}
         />
         <ForecastGroup
-          title="Next 7 days"
+          title={`Today + ${FUTURE_DAYS} days`}
           summary={`Avg high ${average(upcoming.map(d => d.high))}°F · ${rainyDays === 0 ? 'No rain likely' : `Rain likely on ${rainyDays} ${rainyDays === 1 ? 'day' : 'days'}`}`}
           days={upcoming}
           scaleMin={scaleMin}

@@ -1,5 +1,5 @@
 import Event from '../models/Event.js';
-import Broadcast from '../models/Broadcast.js';
+import { sendWarningBroadcast } from '../services/broadcastService.js';
 
 // The fields a ranger can change when editing an event.
 const EDITABLE_FIELDS = ['title', 'description', 'type', 'category', 'location', 'startDate', 'endDate'];
@@ -57,10 +57,7 @@ export const createEvent = async (req, res) => {
     // For now this saves a queued Broadcast record; delivering it to screens comes later.
     if (event.type === 'warning') {
       try {
-        await Broadcast.create({
-          eventId: event._id,
-          message: `Warning: ${event.title}${event.location ? ` - ${event.location}` : ''}`,
-        });
+        await sendWarningBroadcast(event);
       } catch (broadcastError) {
         // The event is already saved, so do not fail the whole request.
         console.error('Could not create the warning broadcast:', broadcastError.message);
@@ -76,7 +73,11 @@ export const createEvent = async (req, res) => {
 export const updateEvent = async (req, res) => {
   try {
     const fields = pickEditable(req.body);
-    const problem = dateProblem(fields);
+    const existing = await Event.findById(req.params.id);
+    if (!existing) return res.status(404).json({ message: 'Event not found' });
+    const problem = dateProblem({
+      startDate: existing.startDate, endDate: existing.endDate, ...fields,
+    });
     if (problem) return res.status(400).json({ message: problem });
 
     const event = await Event.findByIdAndUpdate(req.params.id, fields, {
@@ -84,6 +85,13 @@ export const updateEvent = async (req, res) => {
       runValidators: true,
     });
     if (!event) return res.status(404).json({ message: 'Event not found' });
+    if (existing.type !== 'warning' && event.type === 'warning') {
+      try {
+        await sendWarningBroadcast(event);
+      } catch {
+        console.error('Could not queue the warning broadcast.');
+      }
+    }
     res.json(event);
   } catch (error) {
     res.status(400).json({ message: error.message });

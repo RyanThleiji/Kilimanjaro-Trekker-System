@@ -45,6 +45,7 @@ const READ_ONLY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const isHikeRegistrationPath = path => path === '/hike-registrations' || path.startsWith('/hike-registrations/');
 export function protectWrites(req, res, next) {
   if (READ_ONLY_METHODS.has(req.method) || req.path.startsWith('/auth/')) return next();
+  if (req.method === 'POST' && /^\/broadcasts\/[^/]+\/received$/.test(req.path)) return requireAuth(req, res, next);
   if (isHikeRegistrationPath(req.path)) return requireAuth(req, res, next);
   return requireStaff(req, res, next);
 }

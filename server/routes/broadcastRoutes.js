@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { getBroadcasts, createBroadcast } from '../controllers/broadcastController.js';
+import { requireAuth } from '../middleware/auth.js';
+import { getBroadcasts, createBroadcast, receiveBroadcast } from '../controllers/broadcastController.js';
 import { notImplemented } from '../controllers/placeholderController.js';
 
 const router = Router();
@@ -12,7 +13,9 @@ const router = Router();
 // PUT    /api/broadcasts/:id
 // DELETE /api/broadcasts/:id
 
+router.use(requireAuth);
 router.get('/', getBroadcasts);
+router.post('/:id/received', receiveBroadcast);
 router.get('/:id', notImplemented);
 router.post('/', createBroadcast);
 router.put('/:id', notImplemented);

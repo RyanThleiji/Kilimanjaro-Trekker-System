@@ -1,7 +1,8 @@
-// TODO: Implement warning broadcast behavior.
-// A warning Event should create/send a Broadcast to logged-in users.
-// This may later use WebSockets or another push mechanism.
+import Broadcast from '../models/Broadcast.js';
 
 export async function sendWarningBroadcast(event) {
-  throw new Error('TODO: sendWarningBroadcast is not implemented yet.');
+  return Broadcast.create({
+    eventId: event._id,
+    message: `Warning: ${event.title}${event.location ? ` - ${event.location}` : ''}`,
+  });
 }

@@ -108,3 +108,37 @@ GET    /api/users/:id      TODO (501)
 ```
 
 Create the first administrator from the terminal: `npm run create-user --prefix server`.
+
+
+## Alerts and automatic weather checks
+
+`GET /api/broadcasts` requires login and returns broadcast history, newest first,
+with the related event populated. `POST /api/broadcasts/:id/received` allows any
+logged-in account to confirm receipt. The first receipt sets `status` to `sent`
+and preserves the first `sentAt` timestamp; it does not mean every user read it.
+Other broadcast writes still require a staff role.
+
+The backend checks Open-Meteo for Uhuru Peak and Marangu Gate at startup and
+every five minutes while connected to MongoDB. Readings use Fahrenheit and the
+provider's timestamp. A change of at least 15°F within 15 minutes creates a
+warning. Thunderstorm codes 95, 96, 97 and 99 create storm warnings; heavy-rain
+codes 65 and 82 create possible-flooding warnings, not confirmed flood reports.
+See [Open-Meteo weather codes](https://open-meteo.com/en/docs).
+
+Automatic events have `source: weather`, expire after 30 minutes, and are extended
+if the condition persists. Existing active warnings are reused instead of
+broadcast on every check. Pending broadcasts are retried every five minutes.
+Weather data older than 30 minutes is rejected. The client checks for broadcasts
+every two seconds while logged in and shows active warnings across pages.
+
+
+Staff-submitted `POST /api/weather-readings` records also run the existing severe
+weather detector. The API persists the reading and queues warnings for temperature
+changes of at least 15°F within 15 minutes, using previous readings at that location.
+Automatic monitoring remains enabled normally but is disabled in the isolated
+`NODE_ENV=test` / `KTS_TEST_DB` system-test process so real provider changes cannot
+interfere with deterministic boundary and restart checks.
+
+Facilities also accept `under_maintenance`, displayed as “Under maintenance”.
+The trip planner requests weather through day +15 and shows a warning-information
+unavailable message if Events cannot be loaded, rather than claiming no warnings.

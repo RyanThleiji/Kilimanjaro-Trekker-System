@@ -13,6 +13,7 @@ const STATUSES = [
   ['open', 'Open'],
   ['limited', 'Limited'],
   ['closed', 'Closed'],
+  ['under_maintenance', 'Under maintenance'],
 ];
 const labelFor = (list, value) => list.find(([key]) => key === value)?.[1] || value;
 const typeOrder = value => {

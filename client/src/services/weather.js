@@ -116,7 +116,7 @@ function groupHours(hourly) {
 
 // ---------- Past week + week ahead ----------
 export const PAST_DAYS = 7;
-export const FUTURE_DAYS = 7;
+export const FUTURE_DAYS = 15;
 
 // Open-Meteo's forecast endpoint can also return past days (past_days),
 // so one request gives us last week's weather and next week's projection.

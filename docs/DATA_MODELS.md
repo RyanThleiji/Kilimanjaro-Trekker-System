@@ -61,7 +61,7 @@ Current backend/database models:
 - `name`
 - `type`: `ranger_station | main_entrance | other`
 - `location`
-- `status`
+- `status`: `open | limited | closed | under_maintenance`
 - `description`
 - `hasWorkstation`
 - `contactInfo`
@@ -83,3 +83,9 @@ Current backend/database models:
 - Alerts are warning `Event` records.
 - Trail condition is stored on `Trail` for now.
 - Summit camera is treated as an external/configured link rather than a database model.
+
+
+Automatic weather events use `source: weather`; other events default to
+`source: manual`. Weather event end times are exact expiry times. Manual whole-day
+events include their end date. Broadcast `sentAt` records the first signed-in
+session that confirmed receipt, not a receipt for every user.

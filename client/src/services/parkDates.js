@@ -18,3 +18,12 @@ export function formatDay(value) {
   if (Number.isNaN(date.getTime())) return '';
   return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
+
+export function isActiveWarning(event, now = Date.now()) {
+  if (!event || event.type !== 'warning') return false;
+  if (event.startDate && new Date(event.startDate).getTime() > now) return false;
+  if (!event.endDate) return true;
+  const end = new Date(event.endDate);
+  if (event.source !== 'weather' && end.getUTCHours() === 0 && end.getUTCMinutes() === 0) end.setUTCDate(end.getUTCDate() + 1);
+  return end.getTime() > now;
+}

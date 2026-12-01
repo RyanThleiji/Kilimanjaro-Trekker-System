@@ -61,15 +61,15 @@ for (const [path, payload] of cases) {
     });
     assert.equal(response.status, 201, `${path} POST status`);
     const created = await response.json();
-    assert.ok(created._id, 'POST must return a document ID');
-    ids[path] = created._id;
+    ids[path] = created._id || created.id;
+    assert.ok(ids[path], 'POST must return a document ID');
     for (const [key, value] of Object.entries(data)) {
       // A hike registration always belongs to whoever is logged in, and is returned with names, not ids.
       if (path === 'hike-registrations' && (key === 'userId' || key === 'trailId')) continue;
       if (key !== 'password' && key !== 'hikeDate') assert.equal(created[key], value);
     }
     if (path === 'users') assert.ok(!('passwordHash' in created) && !('password' in created));
-    console.log(`PASS POST /api/${path} (${created._id})`);
+    console.log(`PASS POST /api/${path} (${ids[path]})`);
   } catch (error) {
     failures++;
     console.error(`FAIL POST /api/${path}: ${error.message}`);
@@ -80,7 +80,7 @@ for (const [path, payload] of cases) {
     const collection = await response.json();
     assert.ok(Array.isArray(collection));
     assert.ok(ids[path], 'No created document to verify');
-    assert.ok(collection.some(item => item._id === ids[path]), 'GET must include the created document');
+    assert.ok(collection.some(item => (item._id || item.id) === ids[path]), 'GET must include the created document');
     if (path === 'users') assert.ok(collection.every(item => !('passwordHash' in item)));
     console.log(`PASS GET /api/${path}`);
   } catch (error) {

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Header from './components/Header.jsx';
+import AlertBanner from './components/AlertBanner.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Login from './pages/Login.jsx';
 import Users from './pages/Users.jsx';
@@ -36,6 +37,7 @@ export default function App() {
   return (
     <div className="app">
       <Header />
+      <AlertBanner />
       <div className="page-content" ref={content}>
         <Routes>
           <Route path="/" element={<Dashboard />} />

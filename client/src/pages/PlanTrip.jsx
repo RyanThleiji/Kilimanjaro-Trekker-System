@@ -86,6 +86,7 @@ export default function PlanTrip() {
   const { user, loading: authLoading } = useAuth();
   const [trails, setTrails] = useState([]);
   const [events, setEvents] = useState([]);
+  const [eventsError, setEventsError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [reload, setReload] = useState(0);
@@ -108,8 +109,9 @@ export default function PlanTrip() {
     const controller = new AbortController();
     setLoading(true);
     setLoadError('');
+    setEventsError(false);
     // Events are a bonus here: if they fail to load the planner still works.
-    Promise.all([getTrails(controller.signal), getEvents(controller.signal).catch(() => [])])
+    Promise.all([getTrails(controller.signal), getEvents(controller.signal).catch(() => { if (!controller.signal.aborted) setEventsError(true); return []; })])
       .then(([trailList, eventList]) => {
         setTrails(trailList);
         setEvents(eventList);
@@ -264,9 +266,10 @@ export default function PlanTrip() {
                   {day && (
                     <div className="plan-day">
                       <h4>{formatDay(day)}</h4>
+                      {eventsError && <p className="plan-alert warning" role="alert">Warning information is unavailable. Check with park staff before your hike.</p>}
                       {warnings.length > 0 ? warnings.map(item => (
                         <p className="plan-alert warning" role="alert" key={item._id}>⚠ <strong>{item.title}</strong>{item.description ? ` — ${item.description}` : ''}</p>
-                      )) : <p className="plan-alert ok">No active warnings for this trail on that day.</p>}
+                      )) : !eventsError && <p className="plan-alert ok">No active warnings for this trail on that day.</p>}
                       {information.length > 0 && (
                         <>
                           <h5>Also happening</h5>

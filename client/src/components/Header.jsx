@@ -24,6 +24,7 @@ export default function Header() {
         <NavLink to="/events">Events</NavLink>
         <NavLink to="/facilities">Facilities</NavLink>
         <NavLink to="/camera">Camera</NavLink>
+        {user && <NavLink to="/broadcasts">Alerts</NavLink>}
         {isAdmin && <NavLink to="/users">Users</NavLink>}
       </nav>
       {user ? (
