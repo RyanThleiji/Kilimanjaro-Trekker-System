@@ -1,6 +1,10 @@
 import { Link, NavLink } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
+
+const ROLE_LABELS = { public: 'Read-only', ranger: 'Ranger', staff: 'Park staff', guide: 'Guide lead', admin: 'Admin' };
 
 export default function Header() {
+  const { user, loading, isAdmin, logout } = useAuth();
   return (
     <header className="navbar">
       <Link className="brand" to="/" aria-label="Kilimanjaro Trekker System home">
@@ -17,8 +21,19 @@ export default function Header() {
         <NavLink to="/events">Events</NavLink>
         <NavLink to="/facilities">Facilities</NavLink>
         <NavLink to="/camera">Camera</NavLink>
+        {isAdmin && <NavLink to="/users">Users</NavLink>}
       </nav>
-      <NavLink className="login-button" to="/login">Login</NavLink>
+      {user ? (
+        <div className="user-chip">
+          <Link to="/login" className="user-chip-name" title="Your account">
+            <strong>{user.name}</strong>
+            <span>{ROLE_LABELS[user.role] || user.role}</span>
+          </Link>
+          <button className="login-button" onClick={logout}>Log out</button>
+        </div>
+      ) : (
+        !loading && <NavLink className="login-button" to="/login">Login</NavLink>
+      )}
     </header>
   );
 }

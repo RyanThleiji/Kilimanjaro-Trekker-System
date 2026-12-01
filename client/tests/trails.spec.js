@@ -1,4 +1,5 @@
 import { test as base, expect } from '@playwright/test';
+import { mockSession } from './helpers.js';
 
 const test = base.extend({
   api: async ({ page }, use) => {
@@ -27,6 +28,7 @@ const test = base.extend({
       api.trails = method === 'POST' ? [...api.trails, saved] : api.trails.map(trail => trail._id === id ? saved : trail);
       return route.fulfill({ status: method === 'POST' ? 201 : 200, json: saved });
     });
+    await mockSession(page, 'ranger');
     await page.route('https://api.open-meteo.com/**', route => route.abort());
     await use(api);
   },

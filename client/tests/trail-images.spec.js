@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { mockSession } from './helpers.js';
 
 // A 1x1 transparent PNG, so the test never needs the internet.
 const PIXEL = Buffer.from(
@@ -18,6 +19,7 @@ test('shows route photos, credits and estimated time, and ignores bad photo link
   await page.route('**/api/trails**', route => route.fulfill({ json: trails }));
   await page.route('https://photos.test/machame.png', route => route.fulfill({ contentType: 'image/png', body: PIXEL }));
   await page.route('https://photos.test/missing.png', route => route.abort());
+  await mockSession(page, 'ranger');
   await page.route('https://api.open-meteo.com/**', route => route.abort());
 
   await page.goto('/trails');

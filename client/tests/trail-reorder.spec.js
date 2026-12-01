@@ -1,4 +1,5 @@
 import { test as base, expect } from '@playwright/test';
+import { mockSession } from './helpers.js';
 
 // The API is faked, so no database is needed. The fake remembers the saved order,
 // like the real server does, so a page reload shows the new order.
@@ -25,6 +26,7 @@ const test = base.extend({
       }
       return route.fulfill({ status: 404, json: {} });
     });
+    await mockSession(page, 'admin');
     await page.route('https://api.open-meteo.com/**', route => route.abort());
     await use(api);
   },

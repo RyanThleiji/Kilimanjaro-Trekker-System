@@ -5,9 +5,12 @@ Current backend/database models:
 ## User
 - `_id`
 - `name`
-- `email`
-- `passwordHash`
-- `role`: `public | ranger | staff | guide`
+- `username` (unique, lowercase, 3-30 characters)
+- `email` (unique, lowercase)
+- `passwordHash` (scrypt, never returned by the API)
+- `role`: `public | ranger | staff | guide | admin` (`public` = read-only)
+- `isActive` (turn an account off without deleting it)
+- `lastLoginAt`
 - timestamps
 
 ## HikeRegistration

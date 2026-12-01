@@ -1,5 +1,7 @@
 import { test as base, expect } from '@playwright/test';
+import { mockSession } from './helpers.js';
 
+// Same approach as trails.spec.js: the API is faked, so no database is needed.
 const test = base.extend({
   api: async ({ page }, use) => {
     const api = {
@@ -26,6 +28,7 @@ const test = base.extend({
       api.events = method === 'POST' ? [...api.events, saved] : api.events.map(event => event._id === id ? saved : event);
       return route.fulfill({ status: method === 'POST' ? 201 : 200, json: saved });
     });
+    await mockSession(page, 'ranger');
     await page.route('https://api.open-meteo.com/**', route => route.abort());
     await use(api);
   },

@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Modal from '../components/Modal.jsx';
+import ReadOnlyNotice from '../components/ReadOnlyNotice.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { createTrail, getTrails, updateTrail, deleteTrail, reorderTrails } from '../services/api.js';
-
-// TODO (accounts): only admins should be able to reorder trails. Once login exists,
-// replace this with the signed-in user's role, for example: user?.role === 'admin'.
-const CAN_REORDER = true;
 
 // Trails with a saved position come first (in that order), then the rest A to Z.
 const orderOf = trail => trail.order ?? 1e9;
@@ -59,6 +57,9 @@ function formatUpdated(value) {
 }
 
 export default function Trails() {
+  const { canEdit, isAdmin } = useAuth();
+  // Everyone can edit trails if they are staff, but only administrators can reorder them.
+  const CAN_REORDER = isAdmin;
   const [trails, setTrails] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -84,6 +85,13 @@ export default function Trails() {
     if (!dragId) return undefined;
     const trackPointer = event => { pointerY.current = event.clientY; };
     window.addEventListener('dragover', trackPointer);
+    // The mouse wheel also scrolls the page while a card is held. preventDefault stops the browser
+    // from scrolling a second time if it does deliver the wheel during a drag.
+    const onWheel = event => {
+      event.preventDefault();
+      window.scrollBy({ top: event.deltaY, left: 0, behavior: 'instant' });
+    };
+    window.addEventListener('wheel', onWheel, { passive: false });
     let frame;
     const tick = () => {
       if (pointerY.current !== null) {
@@ -97,6 +105,7 @@ export default function Trails() {
     frame = requestAnimationFrame(tick);
     return () => {
       window.removeEventListener('dragover', trackPointer);
+      window.removeEventListener('wheel', onWheel);
       cancelAnimationFrame(frame);
       pointerY.current = null;
     };
@@ -258,8 +267,9 @@ export default function Trails() {
       <section className="trail-content" aria-labelledby="trail-list-heading" aria-busy={loading}>
         <div className="trail-list-header">
           <h2 id="trail-list-heading">Trail Routes</h2>
-          <button className="primary-button" disabled={loading || Boolean(loadError) || deleting || orderSaving} onClick={() => editTrail(null)}>Add Trail</button>
+          {canEdit && <button className="primary-button" disabled={loading || Boolean(loadError) || deleting || orderSaving} onClick={() => editTrail(null)}>Add Trail</button>}
         </div>
+        <ReadOnlyNotice what="trails" />
         <p className="form-success" role="status">{success}</p>
         {deleteError && <p className="form-error" role="alert">{deleteError}</p>}
         {orderError && <p className="form-error" role="alert">{orderError}</p>}
@@ -294,7 +304,7 @@ export default function Trails() {
           <p className="trail-reorder-note">Clear the search and filter to reorder trails.</p>
         )}
         {!loading && !loadError && (
-          trails.length === 0 ? <p>No trails yet. Select Add Trail to create the first one.</p> : (
+          trails.length === 0 ? <p>{canEdit ? 'No trails yet. Select Add Trail to create the first one.' : 'No trails have been added yet.'}</p> : (
             <div className="trail-grid">
               {visibleTrails.length === 0 && <p>No trails match your search.</p>}
               {visibleTrails.map(trail => (
@@ -378,10 +388,12 @@ export default function Trails() {
                       Route information ↗
                     </a>
                   )}
-                  <div className="trail-actions">
-                    <button className="secondary-button" disabled={busy} onClick={() => editTrail(trail)}>Edit</button>
-                    <button className="secondary-button delete-button" disabled={busy} onClick={() => handleDelete(trail)}>Delete</button>
-                  </div>
+                  {canEdit && (
+                    <div className="trail-actions">
+                      <button className="secondary-button" disabled={busy} onClick={() => editTrail(trail)}>Edit</button>
+                      <button className="secondary-button delete-button" disabled={busy} onClick={() => handleDelete(trail)}>Delete</button>
+                    </div>
+                  )}
                 </article>
               ))}
             </div>

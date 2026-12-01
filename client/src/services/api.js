@@ -1,7 +1,10 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
 
+// Every request carries the login cookie, so the server knows who is asking.
+const apiFetch = (url, options = {}) => fetch(url, { credentials: 'include', ...options });
+
 export async function checkHealth() {
-  const response = await fetch(`${API_BASE_URL}/health`);
+  const response = await apiFetch(`${API_BASE_URL}/health`);
   if (!response.ok) {
     throw new Error('Backend health check failed');
   }
@@ -9,7 +12,7 @@ export async function checkHealth() {
 }
 
 export async function getTrails(signal) {
-  const response = await fetch(`${API_BASE_URL}/trails`, { signal });
+  const response = await apiFetch(`${API_BASE_URL}/trails`, { signal });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
     throw new Error(data.message
@@ -20,7 +23,7 @@ export async function getTrails(signal) {
 }
 
 export async function createTrail(trail) {
-  const response = await fetch(`${API_BASE_URL}/trails`, {
+  const response = await apiFetch(`${API_BASE_URL}/trails`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(trail),
@@ -33,7 +36,7 @@ export async function createTrail(trail) {
 }
 
 export async function updateTrail(id, trail) {
-  const response = await fetch(`${API_BASE_URL}/trails/${id}`, {
+  const response = await apiFetch(`${API_BASE_URL}/trails/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(trail),
@@ -44,7 +47,7 @@ export async function updateTrail(id, trail) {
 }
 
 export async function deleteTrail(id) {
-  const response = await fetch(`${API_BASE_URL}/trails/${id}`, { method: 'DELETE' });
+  const response = await apiFetch(`${API_BASE_URL}/trails/${id}`, { method: 'DELETE' });
   const data = await response.json();
   if (!response.ok) throw new Error(data.message || 'Unable to delete the trail.');
   return data;
@@ -52,7 +55,7 @@ export async function deleteTrail(id) {
 
 // ---------- Events ----------
 async function sendJson(method, path, body, fallbackMessage) {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await apiFetch(`${API_BASE_URL}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -63,7 +66,7 @@ async function sendJson(method, path, body, fallbackMessage) {
 }
 
 export async function getEvents(signal) {
-  const response = await fetch(`${API_BASE_URL}/events`, { signal });
+  const response = await apiFetch(`${API_BASE_URL}/events`, { signal });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
     throw new Error(data.message
@@ -79,7 +82,7 @@ export const deleteEvent = (id) => sendJson('DELETE', `/events/${id}`, undefined
 
 // ---------- Facilities ----------
 export async function getFacilities(signal) {
-  const response = await fetch(`${API_BASE_URL}/facilities`, { signal });
+  const response = await apiFetch(`${API_BASE_URL}/facilities`, { signal });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
     throw new Error(data.message
@@ -95,5 +98,31 @@ export const deleteFacility = (id) => sendJson('DELETE', `/facilities/${id}`, un
 
 // Saves the order of the trails. `ids` is every trail id, in the order they should appear.
 export const reorderTrails = (ids) => sendJson('PUT', '/trails/reorder', { ids }, 'Unable to save the new order.');
+
+// ---------- Accounts ----------
+// The server answers { user } (or { user: null } when nobody is logged in).
+export async function getMe(signal) {
+  const response = await apiFetch(`${API_BASE_URL}/auth/me`, { signal });
+  if (!response.ok) throw new Error('Unable to check your login.');
+  const data = await response.json();
+  return data.user;
+}
+
+export const login = async (identifier, password) =>
+  (await sendJson('POST', '/auth/login', { identifier, password }, 'Unable to log in. Please try again.')).user;
+export const register = async details =>
+  (await sendJson('POST', '/auth/register', details, 'Unable to create the account. Please try again.')).user;
+export const logout = () => sendJson('POST', '/auth/logout', undefined, 'Unable to log out.');
+
+// ---------- Users (administrators only) ----------
+export async function getUsers(signal) {
+  const response = await apiFetch(`${API_BASE_URL}/users`, { signal });
+  const data = await response.json().catch(() => (response.ok ? [] : {}));
+  if (!response.ok) throw new Error(data.message ? `Unable to load users. ${data.message}` : 'Unable to load users. Please try again.');
+  return data;
+}
+export const createUser = user => sendJson('POST', '/users', user, 'Unable to create the user.');
+export const updateUser = (id, fields) => sendJson('PUT', `/users/${id}`, fields, 'Unable to update the user.');
+export const deleteUser = id => sendJson('DELETE', `/users/${id}`, undefined, 'Unable to delete the user.');
 
 export default API_BASE_URL;

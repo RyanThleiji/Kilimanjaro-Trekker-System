@@ -3,10 +3,19 @@ import assert from 'node:assert/strict';
 const baseUrl = process.env.KTS_API_URL || 'http://localhost:5001/api';
 const label = `KTS smoke test ${Date.now()}`;
 const ids = {};
+// The API now needs a login for every write. Use an admin account (see create-user in the README notes):
+//   KTS_SMOKE_USER=<username> KTS_SMOKE_PASSWORD=<password> npm run test:smoke --prefix server
+const smokeUser = process.env.KTS_SMOKE_USER;
+const smokePassword = process.env.KTS_SMOKE_PASSWORD;
+if (!smokeUser || !smokePassword) {
+  console.error('Set KTS_SMOKE_USER and KTS_SMOKE_PASSWORD to an admin account before running the smoke test.');
+  process.exit(1);
+}
+let cookie = '';
 let failures = 0;
 
 const cases = [
-  ['users', () => ({ name: label, email: `kts-smoke-${Date.now()}@example.com`, passwordHash: 'test-only-not-a-login-hash' })],
+  ['users', () => ({ name: label, username: `smoke${Date.now()}`, email: `kts-smoke-${Date.now()}@example.com`, password: 'smoke-test-password', role: 'public' })],
   ['trails', () => ({ name: label, distance: 10 })],
   ['events', () => ({ title: label, type: 'information', category: 'trail', createdBy: ids.users, relatedTrailId: ids.trails })],
   ['facilities', () => ({ name: label, type: 'ranger_station', location: 'Smoke test location' })],
@@ -21,8 +30,26 @@ const cases = [
   }],
 ];
 
-async function request(path, options) {
-  return fetch(`${baseUrl}/${path}`, { ...options, signal: AbortSignal.timeout(20000) });
+async function request(path, options = {}) {
+  return fetch(`${baseUrl}/${path}`, {
+    ...options,
+    headers: { ...options.headers, ...(cookie ? { Cookie: cookie } : {}) },
+    signal: AbortSignal.timeout(20000),
+  });
+}
+
+{
+  const response = await fetch(`${baseUrl}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: smokeUser, password: smokePassword }),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) {
+    console.error(`Smoke test login failed (${response.status}). Check the username and password.`);
+    process.exit(1);
+  }
+  cookie = response.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
 }
 
 console.log(`Testing ${baseUrl}; records labeled "${label}" remain for inspection.`);
@@ -37,9 +64,9 @@ for (const [path, payload] of cases) {
     assert.ok(created._id, 'POST must return a document ID');
     ids[path] = created._id;
     for (const [key, value] of Object.entries(data)) {
-      if (key !== 'passwordHash' && key !== 'hikeDate') assert.equal(created[key], value);
+      if (key !== 'password' && key !== 'hikeDate') assert.equal(created[key], value);
     }
-    if (path === 'users') assert.ok(!('passwordHash' in created));
+    if (path === 'users') assert.ok(!('passwordHash' in created) && !('password' in created));
     console.log(`PASS POST /api/${path} (${created._id})`);
   } catch (error) {
     failures++;

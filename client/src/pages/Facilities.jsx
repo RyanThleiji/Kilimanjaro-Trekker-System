@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import Modal from '../components/Modal.jsx';
+import ReadOnlyNotice from '../components/ReadOnlyNotice.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { createFacility, getFacilities, updateFacility, deleteFacility } from '../services/api.js';
 
 const TYPES = [
@@ -19,6 +21,7 @@ const typeOrder = value => {
 };
 
 export default function Facilities() {
+  const { canEdit } = useAuth();
   const [facilities, setFacilities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -140,8 +143,9 @@ export default function Facilities() {
       <section className="trail-content" aria-labelledby="facility-list-heading" aria-busy={loading}>
         <div className="trail-list-header">
           <h2 id="facility-list-heading">Park Facilities</h2>
-          <button className="primary-button" disabled={loading || Boolean(loadError) || deleting} onClick={() => openForm(null)}>Add Facility</button>
+          {canEdit && <button className="primary-button" disabled={loading || Boolean(loadError) || deleting} onClick={() => openForm(null)}>Add Facility</button>}
         </div>
+        <ReadOnlyNotice what="facilities" />
         <p className="form-success" role="status">{success}</p>
         {deleteError && <p className="form-error" role="alert">{deleteError}</p>}
         {loading && <p role="status">Loading facilities…</p>}
@@ -181,7 +185,7 @@ export default function Facilities() {
           </div>
         )}
         {!loading && !loadError && (
-          facilities.length === 0 ? <p>No facilities yet. Select Add Facility to create the first one.</p> : (
+          facilities.length === 0 ? <p>{canEdit ? 'No facilities yet. Select Add Facility to create the first one.' : 'No facilities have been added yet.'}</p> : (
             <div className="trail-grid">
               {visibleFacilities.length === 0 && <p>No facilities match your filters.</p>}
               {visibleFacilities.map(facility => (
@@ -197,10 +201,12 @@ export default function Facilities() {
                     {facility.hasWorkstation && <span>🖥 Ranger workstation</span>}
                     {facility.contactInfo && <span>📞 {facility.contactInfo}</span>}
                   </div>
-                  <div className="trail-actions">
-                    <button className="secondary-button" disabled={saving || deleting} onClick={() => openForm(facility)}>Edit</button>
-                    <button className="secondary-button delete-button" disabled={saving || deleting} onClick={() => handleDelete(facility)}>Delete</button>
-                  </div>
+                  {canEdit && (
+                    <div className="trail-actions">
+                      <button className="secondary-button" disabled={saving || deleting} onClick={() => openForm(facility)}>Edit</button>
+                      <button className="secondary-button delete-button" disabled={saving || deleting} onClick={() => handleDelete(facility)}>Delete</button>
+                    </div>
+                  )}
                 </article>
               ))}
             </div>

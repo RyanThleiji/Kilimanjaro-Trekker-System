@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import Modal from '../components/Modal.jsx';
+import ReadOnlyNotice from '../components/ReadOnlyNotice.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { createEvent, getEvents, updateEvent, deleteEvent } from '../services/api.js';
 
 const CATEGORIES = [
@@ -11,6 +13,8 @@ const CATEGORIES = [
 ];
 const categoryLabel = value => CATEGORIES.find(([key]) => key === value)?.[1] || value;
 
+// Dates are stored as midnight UTC and shown in UTC, so they never shift a day
+// depending on where the person using the page is.
 const dateFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -33,6 +37,7 @@ const hasEnded = event => Boolean(event.endDate) && new Date(event.endDate).getT
 const sortTime = event => new Date(event.startDate || event.createdAt || 0).getTime() || 0;
 
 export default function Events() {
+  const { canEdit } = useAuth();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -161,8 +166,9 @@ export default function Events() {
       <section className="trail-content" aria-labelledby="event-list-heading" aria-busy={loading}>
         <div className="trail-list-header">
           <h2 id="event-list-heading">Park Events</h2>
-          <button className="primary-button" disabled={loading || Boolean(loadError) || deleting} onClick={() => openForm(null)}>Add Event</button>
+          {canEdit && <button className="primary-button" disabled={loading || Boolean(loadError) || deleting} onClick={() => openForm(null)}>Add Event</button>}
         </div>
+        <ReadOnlyNotice what="events" />
         <p className="form-success" role="status">{success}</p>
         {deleteError && <p className="form-error" role="alert">{deleteError}</p>}
         {loading && <p role="status">Loading events…</p>}
@@ -199,7 +205,7 @@ export default function Events() {
           </div>
         )}
         {!loading && !loadError && (
-          events.length === 0 ? <p>No events yet. Select Add Event to report the first one.</p> : (
+          events.length === 0 ? <p>{canEdit ? 'No events yet. Select Add Event to report the first one.' : 'No events have been reported yet.'}</p> : (
             <div className="trail-grid">
               {visibleEvents.length === 0 && <p>No events match your filters.</p>}
               {visibleEvents.map(event => (
@@ -222,10 +228,12 @@ export default function Events() {
                       {hasEnded(event) && <span>Ended</span>}
                     </div>
                   )}
-                  <div className="trail-actions">
-                    <button className="secondary-button" disabled={saving || deleting} onClick={() => openForm(event)}>Edit</button>
-                    <button className="secondary-button delete-button" disabled={saving || deleting} onClick={() => handleDelete(event)}>Delete</button>
-                  </div>
+                  {canEdit && (
+                    <div className="trail-actions">
+                      <button className="secondary-button" disabled={saving || deleting} onClick={() => openForm(event)}>Edit</button>
+                      <button className="secondary-button delete-button" disabled={saving || deleting} onClick={() => handleDelete(event)}>Delete</button>
+                    </div>
+                  )}
                 </article>
               ))}
             </div>

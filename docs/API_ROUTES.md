@@ -4,7 +4,7 @@ Collection GET and POST routes are implemented for all seven models. GET returns
 an array (200); POST returns the saved document (201). GET database failures return
 500; POST failures return 400 with a `message` field, following the Trail controller.
 
-Single-item GET, PUT, DELETE, and authentication routes remain scaffolded (501),
+Single-item GET, PUT, DELETE routes remain scaffolded (501),
 except Trails, which only defines collection GET/POST. Filters are future work.
 Field definitions are listed in `DATA_MODELS.md`. Required POST fields:
 
@@ -20,7 +20,7 @@ Field definitions are listed in `DATA_MODELS.md`. Required POST fields:
 
 Use document `_id` values for reference fields. Mongoose validates field types,
 required fields, and enums; these endpoints do not check that referenced records
-exist. No authentication or access control is implemented yet.
+exist. Access control is described in the Authentication section below.
 
 Stored weather readings use the existing `/api/weather-readings` path.
 
@@ -35,9 +35,9 @@ or unavailable states instead of sample weather when requests fail. These are
 weather model estimates, not on-site measurements. No records are written to
 MongoDB, and no automatic warnings are generated. Other dashboard park cards
 remain labeled sample data.
-User creation requires `name`, `email`, and an already prepared `passwordHash`;
-this is a basic data endpoint, not account registration. User GET/POST responses
-omit `passwordHash`. Password hashing and authentication are still TODO.
+User accounts are created through `/api/auth/register` (anyone) or `POST /api/users`
+(administrators). Passwords are hashed with scrypt and `passwordHash` is never
+returned by any endpoint.
 Broadcast creation stores a record only; automatic delivery and weather warnings
 remain TODO.
 
@@ -53,108 +53,44 @@ for related records. Use `KTS_API_URL` to override `http://localhost:5001/api`.
 
 ## Authentication
 
+Logging in sets an `HttpOnly` cookie named `kts_session` (signed, valid for 8 hours).
+The server looks the account up again on every request, so a role change or a
+turned-off account takes effect immediately. The client must send requests with
+`credentials: 'include'` and be opened at `http://localhost:5173` (or another origin
+listed in `CLIENT_ORIGIN`).
+
 ```text
-POST /api/auth/register   TODO
-POST /api/auth/login      TODO
+POST /api/auth/register   { name, username, email, password }  -> 201 { user }, logs in, role is always "public"
+POST /api/auth/login      { identifier, password }             -> 200 { user }; identifier is a username or an email
+POST /api/auth/logout                                          -> 200
+GET  /api/auth/me                                              -> 200 { user } or { user: null }
 ```
 
-## Users
+Usernames are 3-30 characters (letters, numbers, `.`, `_`, `-`) and stored lowercase.
+Passwords are 8-128 characters. A taken username or email returns 409. A failed login
+always returns the same 401 message. After 8 failed logins for one username from one
+address in 15 minutes the server returns 429; sign-ups are limited to 20 per hour per address.
+
+### Who can do what
+
+| Role | Read | Add / edit / delete | Reorder trails, manage users |
+| --- | --- | --- | --- |
+| visitor (not logged in), `public` | yes | no | no |
+| `ranger`, `staff`, `guide` | yes | yes | no |
+| `admin` | yes | yes | yes |
+
+Every POST, PUT and DELETE outside `/api/auth` returns 401 when nobody is logged in and
+403 when the account is not a ranger, staff, guide or admin. `PUT /api/trails/reorder`
+and everything under `/api/users` are administrators only.
+
+## Users (administrators only)
 
 ```text
 GET    /api/users
-GET    /api/users/:id
-POST   /api/users
-PUT    /api/users/:id
-DELETE /api/users/:id
+POST   /api/users          { name, username, email, password, role }
+PUT    /api/users/:id      { role?, isActive? }   (cannot change your own account)
+DELETE /api/users/:id                             (cannot delete your own account)
+GET    /api/users/:id      TODO (501)
 ```
 
-## Hike Registrations
-
-```text
-GET    /api/hike-registrations
-GET    /api/hike-registrations/:id
-POST   /api/hike-registrations
-PUT    /api/hike-registrations/:id
-DELETE /api/hike-registrations/:id
-```
-
-Useful future filters:
-
-```text
-/api/hike-registrations?date=YYYY-MM-DD
-/api/hike-registrations?trailId=...
-/api/hike-registrations?userId=...
-```
-
-## Trails
-
-```text
-GET    /api/trails
-GET    /api/trails/:id
-POST   /api/trails
-PUT    /api/trails/:id
-DELETE /api/trails/:id
-```
-
-## Events
-
-```text
-GET    /api/events
-GET    /api/events/:id
-POST   /api/events
-PUT    /api/events/:id
-DELETE /api/events/:id
-```
-
-Useful future filters:
-
-```text
-/api/events?type=warning
-/api/events?category=weather
-```
-
-## Weather Readings
-
-```text
-GET    /api/weather-readings
-GET    /api/weather-readings/:id
-POST   /api/weather-readings
-PUT    /api/weather-readings/:id
-DELETE /api/weather-readings/:id
-```
-
-## Facilities
-
-```text
-GET    /api/facilities
-GET    /api/facilities/:id
-POST   /api/facilities
-PUT    /api/facilities/:id
-DELETE /api/facilities/:id
-```
-
-Ranger stations can be queried later with:
-
-```text
-/api/facilities?type=ranger_station
-```
-
-## Broadcasts
-
-```text
-GET    /api/broadcasts
-GET    /api/broadcasts/:id
-POST   /api/broadcasts
-PUT    /api/broadcasts/:id
-DELETE /api/broadcasts/:id
-```
-
-A warning Event should eventually trigger Broadcast creation and delivery automatically.
-
-## Health
-
-```text
-GET /api/health
-```
-
-This endpoint is already implemented and does not require MongoDB.
+Create the first administrator from the terminal: `npm run create-user --prefix server`.

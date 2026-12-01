@@ -1,21 +1,18 @@
 import { Router } from 'express';
-import { getUsers, createUser } from '../controllers/userController.js';
+import { getUsers, createUser, updateUser, deleteUser } from '../controllers/userController.js';
 import { notImplemented } from '../controllers/placeholderController.js';
 
 const router = Router();
 
-// Collection GET/POST are implemented; individual read/update/delete remain scaffolded.
-// CRUD reference for User:
+// Admin-only: server.js puts requireAdmin in front of this whole router.
 // GET    /api/users
-// GET    /api/users/:id
-// POST   /api/users
-// PUT    /api/users/:id
+// POST   /api/users          (admin creates an account with a password and a role)
+// PUT    /api/users/:id      ({ role, isActive })
 // DELETE /api/users/:id
-
 router.get('/', getUsers);
 router.get('/:id', notImplemented);
 router.post('/', createUser);
-router.put('/:id', notImplemented);
-router.delete('/:id', notImplemented);
+router.put('/:id', updateUser);
+router.delete('/:id', deleteUser);
 
 export default router;

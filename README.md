@@ -144,6 +144,12 @@ type = ranger_station
    ```
 
 4. If `server/.env` does not already exist, copy `server/.env.example` and name the copy `.env` inside the `server` folder. You can leave `MONGO_URI` empty to preview the app; database features need a valid MongoDB connection string. I'll throw my env file in the sahre drive if you just wanna copy and paste that over.
+
+   Logins also need a `SESSION_SECRET` line in `server/.env`. It is a long random value that signs the login cookie, so every team member should make their own. Generate one in a terminal and paste it after the `=`:
+
+   ```sh
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
 5. Open **two terminals** in VS Code. Start both in the project folder containing this README.
 
    In **Terminal 1**, start the frontend:
@@ -160,7 +166,49 @@ type = ranger_station
    npm run dev
    ```
 
-6. Open **http://localhost:5173** in your browser. The backend runs at **http://localhost:5001**. If Vite shows a different port in the terminal, use that address instead.
+6. Open **http://localhost:5173** in your browser. The backend runs at **http://localhost:5001**. Always use **localhost** (not `127.0.0.1`), or the login cookie will not be sent. If Vite shows a different port in the terminal, use that address and add it to `CLIENT_ORIGIN` in `server/.env` (see `server/.env.example`).
 7. Keep both terminals open while using the app. Press **Ctrl+C** in each terminal to stop it.
 
 For future runs, repeat steps 5–7.
+
+## Accounts and Admin Access
+
+Anyone can create an account from the **Login** page (**Create account** tab). New accounts start as **read-only** (`public` role). Only an administrator can give someone the `ranger`, `staff`, `guide`, or `admin` role. Rangers, park staff, and guide leads can add, edit, and delete records; only admins can reorder trails and manage users.
+
+### Create the first admin account
+
+The website can only create read-only accounts, so the very first admin is created from the terminal. This needs a working `MONGO_URI` in `server/.env` (and your IP allowed in MongoDB Atlas).
+
+1. Open a terminal in the project folder (the one containing this README).
+2. Run:
+
+   ```sh
+   npm run create-user --prefix server
+   ```
+
+3. Answer the prompts: full name, username (3–30 letters, numbers, `.`, `-` or `_`, no spaces), email, then a password of at least 8 characters. The password is hidden as you type, and you enter it twice.
+4. Start the app, open **http://localhost:5173**, and log in. An admin sees a **Users** link in the top menu.
+
+If the username or email already exists (for example you already signed up on the website), the script offers to set that account's role to admin and reset its password. Type `y` to confirm.
+
+To create a different role from the terminal, add `--role`:
+
+```sh
+npm run create-user --prefix server -- --role ranger
+```
+
+Valid roles are `public`, `ranger`, `staff`, `guide`, and `admin`.
+
+### Give other people a role
+
+1. Log in as an admin and open **Users** in the top menu.
+2. Use the **Role** dropdown next to a person to change their role. Changes take effect immediately.
+3. Untick **Active** to turn an account off without deleting it. You cannot change or delete your own account from this page.
+
+### Run the tests
+
+```sh
+npm test --prefix server
+npm test --prefix client
+```
+
