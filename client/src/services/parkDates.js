@@ -23,7 +23,22 @@ export function isActiveWarning(event, now = Date.now()) {
   if (!event || event.type !== 'warning') return false;
   if (event.startDate && new Date(event.startDate).getTime() > now) return false;
   if (!event.endDate) return true;
-  const end = new Date(event.endDate);
-  if (event.source !== 'weather' && end.getUTCHours() === 0 && end.getUTCMinutes() === 0) end.setUTCDate(end.getUTCDate() + 1);
-  return end.getTime() > now;
+  return eventEndTime(event) > now;
+}
+
+export function isAllDayEvent(event) {
+  return event.allDay !== false && event.source !== 'weather'
+    && [event.startDate, event.endDate].filter(Boolean).every(value => new Date(value).toISOString().endsWith('T00:00:00.000Z'));
+}
+
+export function eventEndTime(event) {
+  return new Date(event.endDate).getTime() + (isAllDayEvent(event) ? 86400000 : 0);
+}
+
+export function eventDayKey(value, allDay = false) {
+  return value ? dayKey(allDay ? value : new Date(new Date(value).getTime() + 3 * 3600000).toISOString()) : '';
+}
+
+export function eventTime(value) {
+  return value ? new Date(new Date(value).getTime() + 3 * 3600000).toISOString().slice(11, 16) : '';
 }

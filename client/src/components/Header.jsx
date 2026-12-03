@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 const ROLE_LABELS = { public: 'Read-only', ranger: 'Ranger', staff: 'Park staff', guide: 'Guide lead', admin: 'Admin' };
 
 export default function Header() {
-  const { user, loading, isAdmin, logout } = useAuth();
+  const { user, loading, isAdmin, canEdit, logout } = useAuth();
   const { pathname } = useLocation();
   // Plan a Trip and My Hikes live under Trails, so Trails stays lit while you are on them.
   const inTrailsSection = pathname === '/plan' || pathname === '/hike-registrations';
@@ -26,6 +26,7 @@ export default function Header() {
         <NavLink to="/camera">Camera</NavLink>
         {user && <NavLink to="/broadcasts">Alerts</NavLink>}
         {isAdmin && <NavLink to="/users">Users</NavLink>}
+        {canEdit && <NavLink to="/active-users">Active users</NavLink>}
       </nav>
       {user ? (
         <div className="user-chip">

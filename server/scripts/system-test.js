@@ -130,7 +130,7 @@ async function save() {
   for (const item of results) {
     const cases = browserResult?.cases?.filter(value => value.test === item.test && value.result !== 'skipped') || [];
     item.acceptanceResult = item.result;
-    if (item.result === 'Pass' && (['ST-07', 'ST-14'].includes(item.test) || (['ST-04', 'ST-06', 'ST-08', 'ST-13', 'ST-15', 'ST-16'].includes(item.test) && !cases.length))) item.acceptanceResult = 'Pending';
+    if (item.result === 'Pass' && (['ST-07', 'ST-14'].includes(item.test) || (['ST-01', 'ST-02', 'ST-04', 'ST-06', 'ST-08', 'ST-10', 'ST-11', 'ST-13', 'ST-15', 'ST-16'].includes(item.test) && !cases.length))) item.acceptanceResult = 'Pending';
     if (cases.length) item.tester = 'HTTP + Chrome/Firefox';
   }
   const report = { targetKind: referenceStub ? 'TEST TOOL REFERENCE STUB — NOT KTS' : 'KTS', runId, database, api: base, results, browser: browserResult, manualAcceptance: 'Pending; see system test checklist', testData: label };
@@ -176,11 +176,15 @@ try {
     assert.ok(list.every(item => item.hikeDate.slice(0, 10) === day));
     await checked('POST', '/hike-registrations', { trailId: route._id, hikeDate: day }, people.public, 409);
     await checked('POST', '/hike-registrations', { trailId: '000000000000000000000000', hikeDate: day }, people.public, 404);
-    const read = await request('GET', `/hike-registrations/${registration._id}`, undefined, people.public);
-    const update = await request('PUT', `/hike-registrations/${registration._id}`, { notes: 'Changed' }, people.public);
+    const read = await checked('GET', `/hike-registrations/${registration._id}`, undefined, people.public);
+    assert.equal(read._id, registration._id);
+    const update = await checked('PUT', `/hike-registrations/${registration._id}`, { notes: 'Changed', groupSize: 3 }, people.public);
+    assert.equal(update.notes, 'Changed'); assert.equal(update.groupSize, 3);
+    await checked('PUT', `/hike-registrations/${registration._id}`, { hikeDate: future(20) }, people.public, 409);
+    await checked('PUT', `/hike-registrations/${registration._id}`, { groupSize: 0 }, people.public, 400);
     await checked('DELETE', `/hike-registrations/${registration._id}`, undefined, people.public);
     await checked('DELETE', `/hike-registrations/${other._id}`, undefined, people.public);
-    if (read.status === 501 || update.status === 501) { out.result = 'Blocked'; out.defectIds = ['D-01']; out.notes = 'Create, planned status, date isolation, duplicate rejection, unknown trail and cancellation passed; individual GET/edit are 501.'; }
+    out.notes = 'Create, date filtering, read/edit, duplicate and invalid update rejection, and cancellation passed.';
   });
   await run('ST-02', async out => {
     const route = await trail('CRUD');
@@ -195,7 +199,7 @@ try {
     assert.ok(!(await checked('GET', '/trails')).some(item => item._id === route._id));
     const seeded = (await checked('GET', '/trails')).filter(item => !item.name.startsWith('SYSTEST'));
     out.checks.push('Trail CRUD, two visitor reads and validation passed');
-    out.defectIds = ['D-02'];
+    if (seeded.length !== 12) out.defectIds = ['D-02'];
     assert.equal(seeded.length, 12, `Canonical seed has ${seeded.length} trails; requirement expects 12`);
   });
   await run('ST-03', async () => {
@@ -225,7 +229,7 @@ try {
     assert.equal(broadcasts.length, before.length + 1);
     out.notes = 'Real API warning/information behavior passed; browser delivery timing is tested separately.';
   });
-  await run('ST-05', async out => { out.result = 'Blocked'; out.defectIds = ['D-04']; out.notes = 'No offline queue or reconnect synchronization exists.'; });
+  await run('ST-05', async out => { out.result = 'Not Run'; out.notes = 'Offline queue persistence and automatic reconnect sync require the browser checks.'; });
   await run('ST-06', async () => {
     const item = await event('warning', 'Mweka trail closed', { startDate: future(1), endDate: future(2), category: 'trail' });
     assert.equal((await checked('GET', `/events/${item._id}`)).location, 'Moshi');
@@ -263,12 +267,29 @@ try {
       assert.equal(messages.some(item => item.eventId?.location === location), expected, `Boundary ${index}: wrong broadcast result`);
     }
   });
-  await run('ST-10', async out => { out.result = 'Blocked'; out.defectIds = ['D-06']; out.notes = 'No active-session tracking/API/view exists; enabled accounts are not online users.'; });
+  await run('ST-10', async () => {
+    const visitor = { username: `systest_online_${runId}`, password: randomBytes(24).toString('hex') };
+    const account = await checked('POST', '/users', { ...visitor, name: `${label} online visitor`, email: `${visitor.username}@example.com`, role: 'public' }, admin, 201);
+    await login(visitor);
+    const online = await checked('GET', '/auth/active-users', undefined, people.ranger);
+    assert.ok(online.some(user => user.id === identity(account)));
+    assert.ok(online.some(user => user.id === people.ranger.id));
+    await checked('GET', '/auth/active-users', undefined, visitor, 403);
+    await checked('GET', '/auth/active-users', undefined, undefined, 401);
+    await checked('POST', '/auth/logout', undefined, visitor);
+    assert.ok(!(await checked('GET', '/auth/active-users', undefined, people.ranger)).some(user => user.id === identity(account)));
+    assert.equal((await checked('GET', '/auth/me', undefined, visitor)).user, null);
+  });
   await run('ST-11', async out => {
-    const item = await event('information', 'Moshi cultural festival', { startDate: '2026-12-12T06:00:00Z', endDate: '2026-12-12T14:00:00Z' });
+    const item = await event('information', 'Moshi cultural festival', { startDate: '2026-12-12T06:00:00Z', endDate: '2026-12-12T14:00:00Z', allDay: false });
     const events = await checked('GET', '/events?category=local_event');
     assert.ok(events.some(value => value._id === item._id)); assert.ok(events.every(value => value.category === 'local_event'));
-    out.result = 'Blocked'; out.defectIds = ['D-07']; out.notes = 'Real local-event filtering and timestamp storage passed; UI cannot enter/display 09:00–17:00 times.';
+    const saved = events.find(value => value._id === item._id);
+    assert.equal(saved.startDate, '2026-12-12T06:00:00.000Z');
+    assert.equal(saved.endDate, '2026-12-12T14:00:00.000Z');
+    assert.equal(saved.allDay, false);
+    await checked('PUT', `/events/${item._id}`, { endDate: '2026-12-12T05:00:00Z' }, people.ranger, 400);
+    out.notes = 'Local-event filtering, time storage and invalid time-order rejection passed.';
   });
   await run('ST-12', async out => { out.notes = 'Planner is a browser feature; actual UI checked in browser run, not declared passed by HTTP.'; out.result = 'Not Run'; });
   await run('ST-13', async () => {

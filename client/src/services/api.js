@@ -134,6 +134,13 @@ export async function getHikeRegistrations(signal) {
 }
 export const createHikeRegistration = hike => sendJson('POST', '/hike-registrations', hike, 'Unable to register the hike. Please try again.');
 export const cancelHikeRegistration = id => sendJson('DELETE', `/hike-registrations/${id}`, undefined, 'Unable to cancel the registration.');
+export const getHikeRegistration = id => sendJson('GET', `/hike-registrations/${id}`, undefined, 'Unable to load the registration.');
+export const updateHikeRegistration = (id, fields) => sendJson('PUT', `/hike-registrations/${id}`, fields, 'Unable to update the registration.');
+export async function getActiveUsers(signal) {
+  const response = await apiFetch(`${API_BASE_URL}/auth/active-users`, { signal });
+  if (!response.ok) throw new Error('Unable to load active users.');
+  return response.json();
+}
 
 export default API_BASE_URL;
 

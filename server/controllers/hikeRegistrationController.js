@@ -127,6 +127,61 @@ export const createHikeRegistration = async (req, res) => {
   }
 };
 
+export const getHikeRegistration = async (req, res) => {
+  try {
+    if (!OBJECT_ID.test(String(req.params.id))) return res.status(404).json({ message: 'Registration not found.' });
+    const registration = await HikeRegistration.findById(req.params.id)
+      .populate('userId', 'name username email').populate('trailId', 'name');
+    if (!registration || (!isStaff(req.user) && idOf(registration.userId) !== idOf(req.user))) {
+      return res.status(404).json({ message: 'Registration not found.' });
+    }
+    res.json(present(registration));
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const updateHikeRegistration = async (req, res) => {
+  try {
+    if (!OBJECT_ID.test(String(req.params.id))) return res.status(404).json({ message: 'Registration not found.' });
+    const registration = await HikeRegistration.findById(req.params.id);
+    if (!registration || (!isStaff(req.user) && idOf(registration.userId) !== idOf(req.user))) {
+      return res.status(404).json({ message: 'Registration not found.' });
+    }
+    if (registration.status !== 'planned') {
+      return res.status(400).json({ message: 'Only planned hikes can be edited.' });
+    }
+    const body = req.body || {};
+    const trailId = body.trailId ?? idOf(registration.trailId);
+    const day = parseDay(body.hikeDate ?? new Date(registration.hikeDate).toISOString().slice(0, 10));
+    const today = parseDay(todayInPark());
+    const groupSize = body.groupSize ?? registration.groupSize;
+    const notes = body.notes ?? registration.notes;
+    if (typeof trailId !== 'string' || !OBJECT_ID.test(trailId)) return res.status(400).json({ message: 'Choose a trail to hike.' });
+    if (!day || day < today || day - today > MAX_DAYS_AHEAD * DAY) {
+      return res.status(400).json({ message: 'Choose a hike date from today through two years ahead.' });
+    }
+    if (!Number.isInteger(groupSize) || groupSize < 1 || groupSize > MAX_GROUP_SIZE) {
+      return res.status(400).json({ message: `Group size must be a whole number from 1 to ${MAX_GROUP_SIZE}.` });
+    }
+    if (typeof notes !== 'string' || notes.trim().length > 500) return res.status(400).json({ message: 'Notes must be text of 500 characters or fewer.' });
+    const trail = await Trail.findById(trailId);
+    if (!trail) return res.status(404).json({ message: 'That trail was not found.' });
+    if (trail.status === 'closed') return res.status(400).json({ message: 'That trail is closed, so hikes cannot be registered for it.' });
+    const duplicate = await HikeRegistration.findOne({
+      _id: { $ne: registration._id }, userId: registration.userId, trailId, hikeDate: day, status: { $ne: 'cancelled' },
+    });
+    if (duplicate) return res.status(409).json({ message: 'You are already registered for this trail on that day.' });
+    Object.assign(registration, { trailId, hikeDate: day, groupSize, notes: notes.trim() });
+    await registration.save();
+    await registration.populate('userId', 'name username email');
+    await registration.populate('trailId', 'name');
+    res.json(present(registration));
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+};
+
 // DELETE cancels the registration (the record is kept, marked "cancelled").
 // A trekker can cancel their own; rangers, park staff and guide leads can cancel anyone's.
 export const cancelHikeRegistration = async (req, res) => {

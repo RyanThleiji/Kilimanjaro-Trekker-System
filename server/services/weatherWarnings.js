@@ -82,7 +82,7 @@ export async function queuePendingWarnings() {
   for (const event of events) {
     if (event.endDate) {
       const end = new Date(event.endDate);
-      if (event.source !== 'weather' && end.getUTCHours() === 0 && end.getUTCMinutes() === 0) end.setUTCDate(end.getUTCDate() + 1);
+      if (event.allDay !== false && event.source !== 'weather' && end.getUTCHours() === 0 && end.getUTCMinutes() === 0) end.setUTCDate(end.getUTCDate() + 1);
       if (end.getTime() <= now) continue;
     }
     if (!await Broadcast.exists({ eventId: event._id })) await sendWarningBroadcast(event);

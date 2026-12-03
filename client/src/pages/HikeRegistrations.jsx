@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import TrailsSubNav from '../components/TrailsSubNav.jsx';
+import Modal from '../components/Modal.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { cancelHikeRegistration, getHikeRegistrations } from '../services/api.js';
-import { dayKey, formatDay } from '../services/parkDates.js';
+import { cancelHikeRegistration, getHikeRegistration, getHikeRegistrations, getTrails, updateHikeRegistration } from '../services/api.js';
+import { dayKey, formatDay, todayInPark } from '../services/parkDates.js';
 
 const STATUS_LABELS = { planned: 'Planned', active: 'On the mountain', completed: 'Completed', cancelled: 'Cancelled' };
 
@@ -18,6 +19,41 @@ export default function HikeRegistrations() {
   const [dateFilter, setDateFilter] = useState('');
   const [showCancelled, setShowCancelled] = useState(false);
   const [reload, setReload] = useState(0);
+  const [formOpen, setFormOpen] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [trails, setTrails] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+
+  async function openRegistration(item) {
+    setSelected(null);
+    setSaveError('');
+    setBusyId(item._id);
+    setFormOpen(true);
+    try {
+      const [registration, routes] = await Promise.all([getHikeRegistration(item._id), getTrails()]);
+      setSelected(registration);
+      setTrails(routes);
+    } catch (error) { setSaveError(error.message); }
+    setBusyId(null);
+  }
+
+  async function saveRegistration(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setSaving(true);
+    setSaveError('');
+    try {
+      const updated = await updateHikeRegistration(selected._id, {
+        trailId: form.get('trailId'), hikeDate: form.get('hikeDate'),
+        groupSize: Number(form.get('groupSize')), notes: form.get('notes').trim(),
+      });
+      setItems(current => current.map(item => item._id === updated._id ? updated : item));
+      setSuccess('Registration updated.');
+      setFormOpen(false);
+    } catch (error) { setSaveError(error.message); }
+    setSaving(false);
+  }
 
   useEffect(() => {
     if (!user) return;
@@ -154,6 +190,7 @@ export default function HikeRegistrations() {
                         <td>{STATUS_LABELS[item.status] || item.status}</td>
                         <td>{item.notes || '—'}</td>
                         <td>
+                          <button className="secondary-button" disabled={Boolean(busyId)} onClick={() => openRegistration(item)}>{item.status === 'planned' ? 'View / edit' : 'View'}</button>
                           {(item.status === 'planned' || item.status === 'active') && (
                             <button className="secondary-button delete-button" disabled={busyId === item._id} onClick={() => cancel(item)}>Cancel</button>
                           )}
@@ -167,6 +204,24 @@ export default function HikeRegistrations() {
           );
         })}
       </section>
+      <Modal open={formOpen} title={selected?.status === 'planned' ? 'Edit hike' : 'Hike details'} onClose={() => setFormOpen(false)} dismissible={!saving && !busyId} className="trails-page">
+        {!selected && !saveError && <p role="status">Loading registration…</p>}
+        {saveError && <p className="form-error" role="alert">{saveError}</p>}
+        {selected && <form onSubmit={saveRegistration}>
+          <fieldset className="trail-form-fields" disabled={saving || selected.status !== 'planned'}>
+            <div className="trail-form-grid">
+              <label>Trail<select name="trailId" defaultValue={selected.trail?._id} required>
+                <option value="">Choose a trail</option>
+                {trails.map(trail => <option key={trail._id} value={trail._id} disabled={trail.status === 'closed'}>{trail.name}{trail.status === 'closed' ? ' (closed)' : ''}</option>)}
+              </select></label>
+              <label>Hike date<input name="hikeDate" type="date" min={todayInPark()} defaultValue={dayKey(selected.hikeDate)} required /></label>
+              <label>Number of hikers<input name="groupSize" type="number" min="1" max="20" defaultValue={selected.groupSize} required /></label>
+            </div>
+            <label>Notes for the rangers<textarea name="notes" maxLength={500} defaultValue={selected.notes} rows="3" /></label>
+            {selected.status === 'planned' && <button className="primary-button" type="submit">{saving ? 'Saving…' : 'Save Changes'}</button>}
+          </fieldset>
+        </form>}
+      </Modal>
     </main>
   );
 }

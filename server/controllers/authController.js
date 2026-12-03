@@ -1,6 +1,6 @@
 import User from '../models/User.js';
 import { burnPasswordCheck, hashPassword, passwordProblem, verifyPassword } from '../services/password.js';
-import { clearedSessionCookie, createSessionToken, sessionCookie } from '../services/session.js';
+import { activeUserIds, COOKIE_NAME, clearedSessionCookie, createSessionToken, endSession, parseCookies, sessionCookie, trackSession, verifySessionToken } from '../services/session.js';
 import { loginLimiter, registerLimiter } from '../services/rateLimit.js';
 
 const USERNAME_PATTERN = /^[a-z0-9._-]{3,30}$/;
@@ -49,7 +49,9 @@ export async function createAccount({ username, email, name, password }, role = 
 }
 
 function startSession(res, user) {
-  res.setHeader('Set-Cookie', sessionCookie(createSessionToken(user._id)));
+  const token = createSessionToken(user._id);
+  trackSession(token, verifySessionToken(token));
+  res.setHeader('Set-Cookie', sessionCookie(token));
 }
 
 export const NAME_TAKEN = 'That username or email is already registered.';
@@ -106,6 +108,7 @@ export const login = async (req, res) => {
 
 // POST /api/auth/logout
 export const logout = (req, res) => {
+  endSession(parseCookies(req.headers?.cookie)[COOKIE_NAME]);
   res.setHeader('Set-Cookie', clearedSessionCookie());
   res.json({ message: 'Logged out' });
 };
@@ -113,4 +116,14 @@ export const logout = (req, res) => {
 // GET /api/auth/me  -> { user } for someone logged in, { user: null } for a visitor
 export const me = (req, res) => {
   res.json({ user: req.user ? publicUser(req.user) : null });
+};
+
+export const getActiveUsers = async (req, res) => {
+  try {
+    const users = await User.find({ _id: { $in: activeUserIds() }, isActive: { $ne: false } })
+      .select('name username role');
+    res.json(users.map(user => ({ id: String(user._id), name: user.name, username: user.username, role: user.role })));
+  } catch (error) {
+    res.status(500).json({ message: 'Unable to load active users.' });
+  }
 };

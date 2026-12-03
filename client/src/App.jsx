@@ -5,6 +5,7 @@ import AlertBanner from './components/AlertBanner.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Login from './pages/Login.jsx';
 import Users from './pages/Users.jsx';
+import ActiveUsers from './pages/ActiveUsers.jsx';
 import PlanTrip from './pages/PlanTrip.jsx';
 import Trails from './pages/Trails.jsx';
 import HikeRegistrations from './pages/HikeRegistrations.jsx';
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/login" element={<Login />} />
           <Route path="/users" element={<Users />} />
+          <Route path="/active-users" element={<ActiveUsers />} />
           <Route path="/plan" element={<PlanTrip />} />
           <Route path="/trails" element={<Trails />} />
           <Route path="/hike-registrations" element={<HikeRegistrations />} />

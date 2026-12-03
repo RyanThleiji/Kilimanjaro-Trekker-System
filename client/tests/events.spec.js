@@ -93,6 +93,22 @@ test('rejects an end date before the start date', async ({ page, api }) => {
   expect(api.requests).toHaveLength(0);
 });
 
+test('rejects reversed times on the same day and requires a date for a time', async ({ page, api }) => {
+  await openEvents(page);
+  await page.getByRole('button', { name: 'Add Event', exact: true }).click();
+  const modal = page.getByRole('dialog');
+  await modal.getByLabel('Event title (required)').fill('Festival');
+  await modal.getByLabel('Start time (EAT)').fill('17:00');
+  await modal.getByRole('button', { name: 'Add Event', exact: true }).click();
+  await expect(modal.getByRole('alert')).toContainText('Choose a date');
+  await modal.getByLabel('Start date').fill('2026-12-12');
+  await modal.getByLabel('End date').fill('2026-12-12');
+  await modal.getByLabel('End time (EAT)').fill('09:00');
+  await modal.getByRole('button', { name: 'Add Event', exact: true }).click();
+  await expect(modal.getByRole('alert')).toContainText('cannot be before');
+  expect(api.requests).toHaveLength(0);
+});
+
 test('edits and deletes an event', async ({ page, api }) => {
   await openEvents(page);
   const flooding = page.getByRole('article').filter({ hasText: 'River flooding' });

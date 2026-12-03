@@ -18,6 +18,7 @@ const eventSchema = new mongoose.Schema(
     source: { type: String, enum: ['manual', 'weather'], default: 'manual' },
     startDate: { type: Date },
     endDate: { type: Date },
+    allDay: { type: Boolean, default: true },
     relatedTrailId: { type: mongoose.Schema.Types.ObjectId, ref: 'Trail' },
     relatedFacilityId: { type: mongoose.Schema.Types.ObjectId, ref: 'Facility' },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },

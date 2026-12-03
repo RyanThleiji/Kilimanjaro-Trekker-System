@@ -3,6 +3,7 @@ import Modal from '../components/Modal.jsx';
 import ReadOnlyNotice from '../components/ReadOnlyNotice.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { createEvent, getEvents, updateEvent, deleteEvent } from '../services/api.js';
+import { eventDayKey, eventEndTime, eventTime, isAllDayEvent } from '../services/parkDates.js';
 
 const CATEGORIES = [
   ['weather', 'Weather'],
@@ -13,10 +14,7 @@ const CATEGORIES = [
 ];
 const categoryLabel = value => CATEGORIES.find(([key]) => key === value)?.[1] || value;
 
-// Dates are stored as midnight UTC and shown in UTC, so they never shift a day
-// depending on where the person using the page is.
 const dateFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
-const DAY = 24 * 60 * 60 * 1000;
 
 function formatDate(value) {
   const date = new Date(value);
@@ -24,6 +22,10 @@ function formatDate(value) {
 }
 
 function dateRange(event) {
+  if (!isAllDayEvent(event)) {
+    const stamp = value => value ? `${formatDate(eventDayKey(value))} ${eventTime(value)}` : '';
+    return [stamp(event.startDate), stamp(event.endDate)].filter(Boolean).join(' – ') + ' EAT';
+  }
   const start = event.startDate ? formatDate(event.startDate) : '';
   const end = event.endDate ? formatDate(event.endDate) : '';
   if (start && end) return start === end ? start : `${start} – ${end}`;
@@ -31,9 +33,8 @@ function dateRange(event) {
   return end ? `Until ${end}` : '';
 }
 
-const toInputValue = value => (value ? String(value).slice(0, 10) : '');
-const toIsoDate = value => (value ? `${value}T00:00:00.000Z` : null);
-const hasEnded = event => Boolean(event.endDate) && new Date(event.endDate).getTime() + (event.source === 'weather' ? 0 : DAY) <= Date.now();
+const toIsoDate = (date, time, timed) => date ? new Date(`${date}T${timed ? `${time}:00+03:00` : '00:00:00.000Z'}`).toISOString() : null;
+const hasEnded = event => Boolean(event.endDate) && eventEndTime(event) <= Date.now();
 const sortTime = event => new Date(event.startDate || event.createdAt || 0).getTime() || 0;
 
 export default function Events() {
@@ -82,8 +83,17 @@ export default function Events() {
     const fields = new FormData(form);
     const startDate = fields.get('startDate');
     const endDate = fields.get('endDate');
+    const startTime = fields.get('startTime');
+    const endTime = fields.get('endTime');
+    const timed = Boolean(startTime || endTime);
     setSuccess('');
-    if (startDate && endDate && endDate < startDate) {
+    if ((startTime && !startDate) || (endTime && !endDate)) {
+      setSaveError('Choose a date for each event time.');
+      return;
+    }
+    const start = toIsoDate(startDate, startTime || '00:00', timed);
+    const end = toIsoDate(endDate, endTime || '23:59', timed);
+    if (start && end && new Date(end) < new Date(start)) {
       setSaveError('The end date cannot be before the start date.');
       return;
     }
@@ -93,8 +103,9 @@ export default function Events() {
       category: fields.get('category'),
       location: fields.get('location').trim(),
       description: fields.get('description').trim(),
-      startDate: toIsoDate(startDate),
-      endDate: toIsoDate(endDate),
+      startDate: start,
+      endDate: end,
+      allDay: !timed,
     };
     setSaving(true);
     setSaveError('');
@@ -274,12 +285,14 @@ export default function Events() {
               </label>
               <label>
                 Start date
-                <input name="startDate" type="date" defaultValue={toInputValue(editing?.startDate)} />
+                <input name="startDate" type="date" defaultValue={eventDayKey(editing?.startDate, !editing || isAllDayEvent(editing))} />
               </label>
+              <label>Start time (EAT)<input name="startTime" type="time" defaultValue={editing && !isAllDayEvent(editing) ? eventTime(editing.startDate) : ''} /></label>
               <label>
                 End date
-                <input name="endDate" type="date" defaultValue={toInputValue(editing?.endDate)} />
+                <input name="endDate" type="date" defaultValue={eventDayKey(editing?.endDate, !editing || isAllDayEvent(editing))} />
               </label>
+              <label>End time (EAT)<input name="endTime" type="time" defaultValue={editing && !isAllDayEvent(editing) ? eventTime(editing.endDate) : ''} /></label>
             </div>
             <p className="form-hint">Warning events also create a broadcast message for everyone using the system.</p>
             <label>

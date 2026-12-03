@@ -10,7 +10,7 @@ const credentials = role => ({ identifier: process.env[`KTS_SYSTEM_${role.toUppe
 function choose(id) { test.skip(selected && !selected.includes(id), 'Not selected'); }
 async function signIn(page, role) {
   await page.goto('/login');
-  const actor = credentials(role);
+  const actor = typeof role === 'string' ? credentials(role) : role;
   await page.getByLabel('Username or email').fill(actor.identifier);
   await page.getByLabel('Password', { exact: true }).fill(actor.password);
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
@@ -40,14 +40,117 @@ test('ST-01 registration and ranger date-filtered trekker list use real records'
   await page.getByLabel('Start date', { exact: true }).fill(future(19));
   await page.getByRole('button', { name: 'Register for this hike' }).click();
   await expect(page.getByText('You are registered', { exact: true })).toBeVisible();
+  await page.goto('/hike-registrations');
+  await page.getByRole('row').filter({ hasText: route.name }).getByRole('button', { name: 'View / edit' }).click();
+  const modal = page.getByRole('dialog');
+  await modal.getByLabel('Hike date').fill(future(20));
+  await modal.getByLabel('Number of hikers').fill('4');
+  await modal.getByLabel('Notes for the rangers').fill('Updated registration');
+  await modal.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(modal).not.toBeVisible();
   const context = await browser.newContext();
   try {
     const ranger = await context.newPage();
     await signIn(ranger, 'ranger');
     await ranger.goto('/hike-registrations');
-    await ranger.getByLabel('Show one day').fill(future(19));
-    await expect(ranger.getByRole('row').filter({ hasText: route.name })).toBeVisible();
+    await ranger.getByLabel('Show one day').fill(future(20));
+    await expect(ranger.getByRole('row').filter({ hasText: route.name })).toContainText('Updated registration');
   } finally { await context.close(); }
+});
+
+test('ST-05 offline trail changes survive reload and sync automatically within 30 seconds', async ({ page, request, context, browser }) => {
+  choose('ST-05');
+  await admin(request);
+  const route = await makeTrail(request, title('offline trail'));
+  await signIn(page, 'ranger');
+  await page.goto('/trails');
+  const card = page.getByRole('article').filter({ hasText: route.name });
+  await card.getByRole('button', { name: 'Edit', exact: true }).click();
+  await context.setOffline(true);
+  const modal = page.getByRole('dialog');
+  await modal.getByLabel('Current condition').fill('Snow on summit route');
+  await modal.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(modal).not.toBeVisible();
+  await expect(page.getByRole('status', { name: 'Saved trail updates' })).toBeVisible();
+  const savedCondition = async () => {
+    const response = await request.get(`${api}/trails`);
+    expect(response.status()).toBe(200);
+    const stored = (await response.json()).find(item => item._id === route._id);
+    expect(stored).toBeDefined();
+    return stored.condition;
+  };
+  expect(await savedCondition()).toBe('Dry');
+  const path = `**/api/trails/${route._id}`;
+  await page.route(path, route => route.request().method() === 'PUT' ? route.abort() : route.continue());
+  const started = Date.now();
+  await context.setOffline(false);
+  await page.reload();
+  await expect(page.getByRole('status', { name: 'Saved trail updates' })).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('kts:trail-updates:')).some(key => JSON.parse(localStorage.getItem(key)).length === 1))).toBe(true);
+  await page.unroute(path);
+  await expect(page.getByRole('status').filter({ hasText: 'saved offline update synced' })).toBeVisible({ timeout: Math.max(1, 30000 - (Date.now() - started)) });
+  expect(Date.now() - started).toBeLessThanOrEqual(30000);
+  expect(await savedCondition()).toBe('Snow on summit route');
+  const visitor = await browser.newContext();
+  try {
+    const publicPage = await visitor.newPage();
+    await publicPage.goto('http://127.0.0.1:5176/trails');
+    await expect(publicPage.getByRole('article').filter({ hasText: route.name })).toContainText('Snow on summit route');
+  } finally { await visitor.close(); }
+});
+
+test('ST-10 ranger sees logged-in accounts and public logout removes the account', async ({ page, browser, request }) => {
+  choose('ST-10');
+  await admin(request);
+  const account = { identifier: `online_${runId}_${randomUUID().slice(0, 4)}`, password: randomUUID() };
+  expect((await request.post(`${api}/users`, { data: { username: account.identifier, password: account.password, email: `${account.identifier}@example.com`, name: title('online visitor'), role: 'public' } })).status()).toBe(201);
+  const visitor = await browser.newContext();
+  try {
+    const publicPage = await visitor.newPage({ baseURL: 'http://127.0.0.1:5176' });
+    await signIn(publicPage, account);
+    await signIn(page, 'ranger');
+    await page.getByRole('link', { name: 'Active users', exact: true }).click();
+    const row = page.getByRole('row').filter({ hasText: account.identifier });
+    await expect(row).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: credentials('ranger').identifier })).toBeVisible();
+    await publicPage.getByRole('button', { name: 'Log out', exact: true }).click();
+    await expect(publicPage.getByRole('link', { name: 'Login', exact: true })).toBeVisible();
+    await expect(row).toHaveCount(0, { timeout: 10000 });
+  } finally { await visitor.close(); }
+});
+
+test('ST-11 ranger enters EAT event times and visitors see the local event and hours', async ({ page, browser }) => {
+  choose('ST-11');
+  await signIn(page, 'ranger');
+  await page.goto('/events');
+  await page.getByRole('button', { name: 'Add Event', exact: true }).click();
+  const modal = page.getByRole('dialog');
+  const name = title('Moshi cultural festival');
+  await modal.getByLabel('Event title (required)').fill(name);
+  await modal.getByLabel('Location', { exact: true }).fill('Moshi');
+  await modal.getByLabel('Start date').fill('2026-12-12');
+  await modal.getByLabel('End date').fill('2026-12-12');
+  await modal.getByLabel('Start time (EAT)').fill('09:00');
+  await modal.getByLabel('End time (EAT)').fill('17:00');
+  await modal.getByRole('button', { name: 'Add Event', exact: true }).click();
+  await expect(modal).not.toBeVisible();
+  await page.getByRole('article').filter({ hasText: name }).getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(modal.getByLabel('Start time (EAT)')).toHaveValue('09:00');
+  await expect(modal.getByLabel('End time (EAT)')).toHaveValue('17:00');
+  await modal.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(modal).not.toBeVisible();
+  const visitor = await browser.newContext();
+  try {
+    const publicPage = await visitor.newPage();
+    await publicPage.goto('http://127.0.0.1:5176/events');
+    await publicPage.locator('select[name="categoryFilter"]').selectOption('local_event');
+    const card = publicPage.getByRole('article').filter({ hasText: name });
+    await expect(card).toContainText('09:00');
+    await expect(card).toContainText('17:00');
+    await expect(card).toContainText('EAT');
+    await expect(card).toContainText('Moshi');
+    await expect(card).toContainText('12 Dec 2026');
+  } finally { await visitor.close(); }
 });
 
 test('ST-02 visitor sees ranger UI updates from the other browser with no write controls', async ({ page, request, browserName }) => {

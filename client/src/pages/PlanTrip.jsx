@@ -5,7 +5,7 @@ import TrailsSubNav from '../components/TrailsSubNav.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useBaseForecast, useSummitForecast } from '../hooks/useForecast.js';
 import { createHikeRegistration, getEvents, getTrails } from '../services/api.js';
-import { dayKey, formatDay, todayInPark } from '../services/parkDates.js';
+import { dayKey, eventDayKey, formatDay, isAllDayEvent, todayInPark } from '../services/parkDates.js';
 
 const MAX_GROUP_SIZE = 20;
 const isWebLink = value => /^https?:\/\//i.test(value || '');
@@ -14,8 +14,8 @@ const isWebLink = value => /^https?:\/\//i.test(value || '');
 function eventsFor(events, trail, day) {
   if (!trail || !day) return [];
   return events.filter(event => {
-    const start = dayKey(event.startDate);
-    const end = dayKey(event.endDate);
+    const start = eventDayKey(event.startDate, isAllDayEvent(event));
+    const end = eventDayKey(event.endDate, isAllDayEvent(event));
     if (start && day < start) return false;
     if (end && day > end) return false;
     const related = event.relatedTrailId?._id ?? event.relatedTrailId;

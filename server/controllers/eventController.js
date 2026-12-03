@@ -2,7 +2,7 @@ import Event from '../models/Event.js';
 import { sendWarningBroadcast } from '../services/broadcastService.js';
 
 // The fields a ranger can change when editing an event.
-const EDITABLE_FIELDS = ['title', 'description', 'type', 'category', 'location', 'startDate', 'endDate'];
+const EDITABLE_FIELDS = ['title', 'description', 'type', 'category', 'location', 'startDate', 'endDate', 'allDay'];
 
 function pickEditable(body) {
   const fields = {};

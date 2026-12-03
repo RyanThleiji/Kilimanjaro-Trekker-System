@@ -94,7 +94,7 @@ test('visitors can read everything but see no Add, Edit, Delete or reorder contr
     await expect(page.getByRole('note')).toContainText('read-only mode');
     await expect(page.getByRole('note').getByRole('link', { name: 'Log in' })).toBeVisible();
   }
-  await expect(page.getByRole('link', { name: 'Users' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Users', exact: true })).toHaveCount(0);
 });
 
 test('a new read-only account is told to ask an administrator', async ({ page, server }) => {
@@ -115,7 +115,7 @@ test('logging in with a username shows the user in the header and unlocks editin
   await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(2);
   await expect(page.getByRole('note')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Reorder/ })).toHaveCount(0); // rangers edit, only admins reorder
-  await expect(page.getByRole('link', { name: 'Users' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Users', exact: true })).toHaveCount(0);
 });
 
 test('logging in with an email works, and the login survives a page reload', async ({ page, server }) => {
@@ -173,7 +173,7 @@ test('sign-up checks that the passwords match and reports a taken username', asy
 
 test('administrators see the Users page and can change roles, turn accounts off and delete them', async ({ page, server }) => {
   await logIn(page, 'admin1', 'admin-password');
-  await page.getByRole('link', { name: 'Users' }).click();
+  await page.getByRole('link', { name: 'Users', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'User accounts' })).toBeVisible();
   await expect(page.getByRole('row')).toHaveCount(4); // header + 3 accounts
 

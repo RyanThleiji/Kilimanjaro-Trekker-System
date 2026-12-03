@@ -1,13 +1,34 @@
 // A login session is a signed cookie: "<payload>.<signature>". The payload holds the user id and an
 // expiry time, and the signature (HMAC-SHA256 with SESSION_SECRET) proves the server created it.
 // Anyone can read the payload, so it holds nothing secret, but nobody can change it without the secret.
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 
 export const COOKIE_NAME = 'kts_session';
 export const SESSION_HOURS = 8; // about one ranger shift
 
 const DEV_SECRET = 'dev-only-insecure-secret-change-me';
 let warned = false;
+const sessions = new Map();
+const sessionKey = token => createHash('sha256').update(token).digest('hex');
+
+export function trackSession(token, session) {
+  const key = sessionKey(token);
+  if (!sessions.get(key)?.revoked) sessions.set(key, session);
+}
+
+export function endSession(token) {
+  const session = token ? verifySessionToken(token) : null;
+  if (session) sessions.set(sessionKey(token), { ...session, revoked: true });
+}
+
+export function activeUserIds(now = Date.now()) {
+  const ids = new Set();
+  for (const [key, session] of sessions) {
+    if (session.exp <= now) sessions.delete(key);
+    else if (!session.revoked) ids.add(session.sub);
+  }
+  return [...ids];
+}
 
 export function sessionSecret() {
   const secret = process.env.SESSION_SECRET;
@@ -25,13 +46,14 @@ export function sessionSecret() {
 const sign = (text, secret) => createHmac('sha256', secret).update(text).digest('base64url');
 
 export function createSessionToken(userId, { secret = sessionSecret(), now = Date.now(), hours = SESSION_HOURS } = {}) {
-  const payload = Buffer.from(JSON.stringify({ sub: String(userId), exp: now + hours * 3600 * 1000 })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ sub: String(userId), exp: now + hours * 3600 * 1000, sid: randomUUID() })).toString('base64url');
   return `${payload}.${sign(payload, secret)}`;
 }
 
 // Returns { sub, exp } for a genuine, unexpired token, otherwise null.
 export function verifySessionToken(token, { secret = sessionSecret(), now = Date.now() } = {}) {
   if (typeof token !== 'string') return null;
+  if (sessions.get(sessionKey(token))?.revoked) return null;
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [payload, signature] = parts;

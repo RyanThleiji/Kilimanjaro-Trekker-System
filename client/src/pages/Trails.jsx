@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Modal from '../components/Modal.jsx';
 import ReadOnlyNotice from '../components/ReadOnlyNotice.jsx';
 import TrailsSubNav from '../components/TrailsSubNav.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import useOfflineTrailUpdates from '../hooks/useOfflineTrailUpdates.js';
 import { createTrail, getTrails, updateTrail, deleteTrail, reorderTrails } from '../services/api.js';
 
 // Trails with a saved position come first (in that order), then the rest A to Z.
@@ -59,7 +60,7 @@ function formatUpdated(value) {
 }
 
 export default function Trails() {
-  const { canEdit, isAdmin } = useAuth();
+  const { user, canEdit, isAdmin } = useAuth();
   // Everyone can edit trails if they are staff, but only administrators can reorder them.
   const CAN_REORDER = isAdmin;
   const [trails, setTrails] = useState([]);
@@ -80,6 +81,11 @@ export default function Trails() {
   const [orderSaving, setOrderSaving] = useState(false);
   const [orderError, setOrderError] = useState('');
   const pointerY = useRef(null);
+  const applySynced = useCallback(saved => {
+    setTrails(current => current.map(item => item._id === saved._id ? saved : item));
+    setSuccess(`${saved.name}: saved offline update synced.`);
+  }, []);
+  const offline = useOfflineTrailUpdates(canEdit ? user : null, applySynced);
 
   // Browsers do not scroll the page reliably while you drag (and the mouse wheel is ignored),
   // so scroll it ourselves whenever the pointer is near the top or bottom of the window.
@@ -159,12 +165,27 @@ export default function Trails() {
     setSaveError('');
     setSuccess('');
     try {
-      const savedTrail = editing ? await updateTrail(editing._id, trail) : await createTrail(trail);
+      let savedTrail;
+      let queued = false;
+      const queue = () => {
+        const changed = Object.fromEntries(Object.entries(trail).filter(([key, value]) => value !== editing[key]));
+        offline.queueUpdate(editing, changed);
+        savedTrail = { ...editing, ...trail };
+        queued = true;
+      };
+      if (editing && (!navigator.onLine || offline.pending.some(item => item.trailId === editing._id))) queue();
+      else {
+        try { savedTrail = editing ? await updateTrail(editing._id, trail) : await createTrail(trail); }
+        catch (error) {
+          if (editing && error instanceof TypeError) queue();
+          else throw error;
+        }
+      }
       setTrails(current => editing
         ? current.map(item => item._id === savedTrail._id ? savedTrail : item)
         : [...current, savedTrail]);
       form.reset();
-      setSuccess(`${savedTrail.name} was ${editing ? "updated" : "added"}.`);
+      setSuccess(queued ? `${savedTrail.name} saved offline. Waiting to sync when connected.` : `${savedTrail.name} was ${editing ? "updated" : "added"}.`);
       setEditing(null);
       setFormOpen(false);
     } catch (error) {
@@ -250,7 +271,7 @@ export default function Trails() {
   const reorderEnabled = CAN_REORDER && !filtersActive && !busy;
   const showGrip = CAN_REORDER && trails.length > 1;
 
-  const visibleTrails = trails
+  const visibleTrails = trails.map(trail => ({ ...trail, ...offline.pending.find(item => item.trailId === trail._id)?.fields }))
     .filter(trail => statusFilter === 'all' || trail.status === statusFilter)
     .filter(trail => trail.name.toLowerCase().includes(query.trim().toLowerCase()))
     .sort(byOrder);
@@ -274,6 +295,12 @@ export default function Trails() {
         </div>
         <ReadOnlyNotice what="trails" />
         <p className="form-success" role="status">{success}</p>
+        {offline.pending.length > 0 && <div className="offline-updates" role="status" aria-label="Saved trail updates">
+          <p>{offline.pending.length} saved {offline.pending.length === 1 ? 'update' : 'updates'} waiting to sync. Reconnect to upload automatically.</p>
+          <button className="secondary-button" disabled={offline.syncing} onClick={offline.sync}>{offline.syncing ? 'Syncing…' : 'Retry sync'}</button>
+          {offline.pending.map(item => <div key={item.queueId}>{item.name} <button className="secondary-button" onClick={() => offline.discard(item)}>Discard saved update</button></div>)}
+        </div>}
+        {offline.error && <p className="form-error" role="alert">{offline.error}</p>}
         {deleteError && <p className="form-error" role="alert">{deleteError}</p>}
         {orderError && <p className="form-error" role="alert">{orderError}</p>}
         {loading && <p role="status">Loading trails…</p>}

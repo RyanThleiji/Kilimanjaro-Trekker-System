@@ -4,13 +4,14 @@ Collection GET and POST routes are implemented for all seven models. GET returns
 an array (200); POST returns the saved document (201). GET database failures return
 500; POST failures return 400 with a `message` field, following the Trail controller.
 
-Single-item GET, PUT, DELETE routes remain scaffolded (501),
-except Trails, which only defines collection GET/POST. Filters are future work.
+Trails support collection reads, updates and deletes. Events and facilities also
+support single-item reads.
+Hike registrations support owner/staff reads, planned-hike edits and cancellation.
 Field definitions are listed in `DATA_MODELS.md`. Required POST fields:
 
 | Collection | Required fields |
 | --- | --- |
-| users | name, email (unique), passwordHash |
+| users | name, username, email (unique), password |
 | trails | name |
 | events | title, type, category |
 | facilities | name, type, location |
@@ -19,8 +20,8 @@ Field definitions are listed in `DATA_MODELS.md`. Required POST fields:
 | hike-registrations | trailId, hikeDate (the trekker is always the logged-in account; see Hike registrations below) |
 
 Use document `_id` values for reference fields. Mongoose validates field types,
-required fields, and enums; these endpoints do not check that referenced records
-exist. Access control is described in the Authentication section below.
+required fields, and enums. Hike registration handlers also check that the chosen
+trail exists and is open or restricted. Access control is described below.
 
 Stored weather readings use the existing `/api/weather-readings` path.
 
@@ -32,14 +33,11 @@ explicit elevation of `5895` meters for the provider's elevation adjustment.
 Temperature is displayed in Fahrenheit, wind in mph, and reading times in
 `Africa/Dar_es_Salaam` (EAT). The UI refreshes every 15 minutes and displays loading
 or unavailable states instead of sample weather when requests fail. These are
-weather model estimates, not on-site measurements. No records are written to
-MongoDB, and no automatic warnings are generated. Other dashboard park cards
-remain labeled sample data.
+weather model estimates, not on-site measurements. Backend persistence and warning
+detection are described under Alerts and automatic weather checks.
 User accounts are created through `/api/auth/register` (anyone) or `POST /api/users`
 (administrators). Passwords are hashed with scrypt and `passwordHash` is never
 returned by any endpoint.
-Broadcast creation stores a record only; automatic delivery and weather warnings
-remain TODO.
 
 Run the database smoke test with the backend running:
 
@@ -64,12 +62,18 @@ POST /api/auth/register   { name, username, email, password }  -> 201 { user }, 
 POST /api/auth/login      { identifier, password }             -> 200 { user }; identifier is a username or an email
 POST /api/auth/logout                                          -> 200
 GET  /api/auth/me                                              -> 200 { user } or { user: null }
+GET  /api/auth/active-users                                    -> 200 [{ id, name, username, role }]; staff roles only
 ```
 
 Usernames are 3-30 characters (letters, numbers, `.`, `_`, `-`) and stored lowercase.
 Passwords are 8-128 characters. A taken username or email returns 409. A failed login
 always returns the same 401 message. After 8 failed logins for one username from one
 address in 15 minutes the server returns 429; sign-ups are limited to 20 per hour per address.
+
+The Active users page (`/active-users`) refreshes every five seconds. Session
+tracking is kept in the server process and rebuilt as valid cookies are used
+after a restart. Logout removes that session; another login on the same account
+keeps the account listed. Disabled accounts are excluded.
 
 ### Who can do what
 
@@ -90,12 +94,33 @@ Any logged-in account, including a new read-only one, can register itself for a 
 ```text
 GET    /api/hike-registrations?date=YYYY-MM-DD   your hikes; rangers, staff, guide leads and admins get everyone's, and ?date= narrows to one day
 POST   /api/hike-registrations                   { trailId, hikeDate: "YYYY-MM-DD", groupSize?: 1-20, notes?: text }  -> 201
+GET    /api/hike-registrations/:id               your own registration, or anyone's for staff roles
+PUT    /api/hike-registrations/:id               { trailId?, hikeDate?, groupSize?, notes? }; planned hikes only
 DELETE /api/hike-registrations/:id               cancels (status becomes "cancelled"); your own, or anyone's for staff roles
 ```
 
 Rules: the trekker is always the person logged in (a `userId` in the request is ignored); the date cannot be in the past (park time, UTC+3) or more than two years ahead; closed trails cannot be registered; registering the same trail on the same day twice returns 409 (cancelled ones do not count); 30 new registrations per hour per account; a completed hike cannot be cancelled. Someone else's registration answers 404, the same as a missing one. Responses use `trail: { _id, name }` and `trekker: { _id, name, username, email }`, never ids alone and never password data.
 
 The website's **Plan a Trip** page (`/plan`) combines the trail details, the warnings that apply to the chosen trail and day, and the Open-Meteo forecast, then calls this route. **My Hikes** / **Registrations** (`/hike-registrations`) lists them by day.
+
+View / edit opens a registration dialog. Updates follow the same trail, date,
+group-size, notes and duplicate checks as creation. Ownership and status cannot
+be changed through the update body.
+
+## Offline trail updates
+
+Existing-trail edits are saved in browser storage when offline or a network
+request fails. Queues belong to the account that saved them. Trails retries on
+reconnect and every five seconds while open, keeping failed updates until they
+sync or the user explicitly discards them. HTTP validation errors are shown
+without queuing. Adding and deleting trails require a connection.
+
+## Event times
+
+Event forms accept optional start/end times in EAT (UTC+3) and store UTC
+timestamps with `allDay: false`. Timed events display EAT hours and expire at
+their exact end. Leaving both time fields empty preserves whole-day dates and
+an inclusive end date. The planner uses the event's park-local date.
 
 ## Users (administrators only)
 

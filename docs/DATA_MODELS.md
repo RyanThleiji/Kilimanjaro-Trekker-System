@@ -44,6 +44,7 @@ Current backend/database models:
 - `location`
 - `startDate`
 - `endDate`
+- `allDay` (defaults to true; false for events with specific EAT hours)
 - `relatedTrailId -> Trail` optional
 - `relatedFacilityId -> Facility` optional
 - `createdBy -> User`

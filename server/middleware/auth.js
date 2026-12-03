@@ -1,5 +1,5 @@
 import User, { STAFF_ROLES } from '../models/User.js';
-import { COOKIE_NAME, parseCookies, verifySessionToken } from '../services/session.js';
+import { COOKIE_NAME, parseCookies, trackSession, verifySessionToken } from '../services/session.js';
 
 // Runs on every /api request. Reads the login cookie and sets req.user (or null for a visitor).
 // The user is looked up each time, so turning off an account or changing a role takes effect at once.
@@ -10,7 +10,10 @@ export async function loadUser(req, res, next) {
   if (session) {
     try {
       const user = await User.findById(session.sub).select('-passwordHash');
-      if (user && user.isActive !== false) req.user = user;
+      if (user && user.isActive !== false) {
+        req.user = user;
+        trackSession(token, session);
+      }
     } catch {
       req.user = null; // for example an id that is not valid; treat as logged out
     }

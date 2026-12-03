@@ -81,4 +81,22 @@ export const seedTrails = [
     duration: '10-15 hours (summit day)',
     startPoint: 'Lava Tower / Arrow Glacier',
   },
-].map(trail => ({ ...trail, infoUrl: INFO }));
+  {
+    name: 'Shira Plateau Day Hike',
+    description: 'A day walk on the Shira Plateau, separate from the full Shira summit itinerary. The walking route depends on the arranged park visit.',
+    difficulty: 'Moderate',
+    distance: null,
+    duration: 'Day hike',
+    startPoint: 'Shira Plateau',
+    infoUrl: 'https://www.tanzaniaparks.go.tz/uploads/publications/en-1633027058-KI.pdf',
+  },
+  {
+    name: 'Maundi Crater Trail',
+    description: 'A short side trail from Mandara Huts on the Marangu route to the Maundi Crater viewpoint. The approach to Mandara Huts is a separate part of the hike.',
+    difficulty: 'Moderate',
+    distance: null,
+    duration: 'About 15 minutes from Mandara Huts to the crater',
+    startPoint: 'Mandara Huts',
+    infoUrl: 'https://www.tanzaniaparks.go.tz/uploads/publications/en-1633027058-KI.pdf',
+  },
+].map(trail => ({ infoUrl: INFO, ...trail }));
